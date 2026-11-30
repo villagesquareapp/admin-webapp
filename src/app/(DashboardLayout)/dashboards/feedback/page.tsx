@@ -89,7 +89,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
         </Suspense>
       </div>
       <div className="col-span-12">
-        <Suspense key={`${page}-${limit}-${type}-${status}-${reviewed}-${search}`} fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+        <Suspense fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
           <TableWrapper page={page} limit={limit} type={type} status={status} reviewed={reviewed} search={search} />
         </Suspense>
       </div>

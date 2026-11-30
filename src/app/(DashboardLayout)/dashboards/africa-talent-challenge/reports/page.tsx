@@ -34,7 +34,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
   const limit = Number(searchParams.limit) || 20;
   const status = searchParams.status?.toString();
   return (
-    <Suspense key={`${page}-${limit}-${status}`} fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+    <Suspense fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
       <Wrapper page={page} limit={limit} status={status} />
     </Suspense>
   );

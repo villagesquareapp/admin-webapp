@@ -50,7 +50,7 @@ const Page = async (props: { searchParams: Promise<Params> }) => {
         </p>
       </div>
       <Suspense
-        key={JSON.stringify(searchParams)}
+        key={String(searchParams.tab ?? "")}
         fallback={<div className="h-[520px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
       >
         <Wrapper searchParams={searchParams} />

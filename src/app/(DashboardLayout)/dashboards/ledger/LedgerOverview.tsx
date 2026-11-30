@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { Modal, ModalBody, Spinner, TextInput } from "flowbite-react";
 import { Icon } from "@iconify/react";
 import { format } from "date-fns";
@@ -75,7 +76,7 @@ const Reconcile = ({ open, onClose }: { open: boolean; onClose: () => void }) =>
 };
 
 const LedgerOverview = ({ overview }: { overview: ILedgerOverview | null }) => {
-  const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const params = useSearchParams();
   const [reconcile, setReconcile] = useState(false);
   const tab = params.get("tab") === "accounts" ? "accounts" : "transactions";
@@ -83,7 +84,7 @@ const LedgerOverview = ({ overview }: { overview: ILedgerOverview | null }) => {
   const setTab = (next: string) => {
     const p = new URLSearchParams();
     p.set("tab", next);
-    router.replace(`?${p.toString()}`, { scroll: false });
+    replaceQuery(p);
   };
 
   const top = (overview?.last_7d ?? []).slice(0, 6);

@@ -23,7 +23,6 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
 
   return (
     <Suspense
-      key={`${page}-${limit}`}
       fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
     >
       <FeaturedWrapper page={page} limit={limit} />

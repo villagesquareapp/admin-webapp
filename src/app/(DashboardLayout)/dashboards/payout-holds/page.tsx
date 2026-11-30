@@ -34,7 +34,6 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
         </p>
       </div>
       <Suspense
-        key={`${status}-${page}-${limit}`}
         fallback={<div className="h-[420px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
       >
         <HoldsWrapper status={status} page={page} limit={limit} />
