@@ -10,6 +10,7 @@ import CardBox from "@/app/components/shared/CardBox";
 import { approveJoinRequest, getJoinRequestDocuments, rejectJoinRequest } from "@/app/api/trybes";
 import { formatDate } from "@/utils/dateUtils";
 import { Chip, KV, Person, REJECT_REASONS, label } from "../../trybeUi";
+import AddDocumentsModal from "./AddDocumentsModal";
 
 const isPdf = (url: string | null) => !!url && /\.pdf(\?|$)/i.test(url);
 
@@ -48,6 +49,20 @@ const Document = ({ title, url }: { title: string; url: string | null }) => (
   </div>
 );
 
+const DOCUMENT_NAMES: Record<TrybeDocumentKind, string> = {
+  id_front: "ID front",
+  id_back: "ID back",
+  selfie: "selfie",
+};
+
+const historyLabel = (h: ITrybeJoinRequestDetail["history"][number]) => {
+  if (h.action === "documents_updated") {
+    return `Added ${(h.kinds ?? []).map((k) => DOCUMENT_NAMES[k]).join(", ") || "documents"}`;
+  }
+  if (h.action === "approved") return h.previous_status === "rejected" ? "Approved after it was declined" : "Approved";
+  return "Declined";
+};
+
 const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | null }) => {
   const [links, setLinks] = useState<ITrybeDocumentLinks | null>(null);
   const [loadingDocs, setLoadingDocs] = useState(false);
@@ -57,6 +72,7 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [addingDocs, setAddingDocs] = useState(false);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -87,6 +103,10 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
 
   const a = request.answers;
   const pending = request.status === "pending";
+  // A declined request can still be approved, e.g. once the student sends
+  // the right documents another way.
+  const declined = request.status === "rejected";
+  const canEditDocuments = request.status !== "withdrawn";
   const secondsLeft = expiresAt ? Math.max(0, Math.round((expiresAt - now) / 1000)) : 0;
 
   const showDocuments = async () => {
@@ -177,6 +197,11 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
             </Button>
           </div>
         )}
+        {declined && (
+          <Button color="primary" onClick={() => setApproving(true)}>
+            Approve anyway
+          </Button>
+        )}
       </div>
 
       {warnings.length > 0 && (
@@ -265,19 +290,27 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
               <h5 className="font-semibold">Student ID and selfie</h5>
               <p className="text-xs text-darklink">Links last 5 minutes. Each time you open them, it is logged with your name.</p>
             </div>
-            {links ? (
-              <span className="text-xs text-darklink tabular-nums">Hides in {secondsLeft}s</span>
-            ) : (
-              <Button
-                size="sm"
-                color="primary"
-                onClick={showDocuments}
-                disabled={loadingDocs || !request.has_documents}
-              >
-                {loadingDocs && <Spinner size="sm" light />}
-                {request.has_documents ? "Show photos" : "Photos deleted"}
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {canEditDocuments && (
+                <Button size="sm" color="light" onClick={() => setAddingDocs(true)}>
+                  <Icon icon="solar:upload-linear" height={16} />
+                  Add documents
+                </Button>
+              )}
+              {links ? (
+                <span className="text-xs text-darklink tabular-nums">Hides in {secondsLeft}s</span>
+              ) : (
+                <Button
+                  size="sm"
+                  color="primary"
+                  onClick={showDocuments}
+                  disabled={loadingDocs || !request.has_documents}
+                >
+                  {loadingDocs && <Spinner size="sm" light />}
+                  {request.has_documents ? "Show photos" : request.documents_deleted_at ? "Photos deleted" : "No photos"}
+                </Button>
+              )}
+            </div>
           </div>
           {links ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -289,7 +322,10 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
             <p className="text-sm text-darklink">
               {request.has_documents
                 ? "Compare the selfie with the ID photo, and the form with the ID."
-                : `These photos were deleted${request.documents_deleted_at ? ` on ${formatDate(request.documents_deleted_at)}` : ""}.`}
+                : request.documents_deleted_at
+                  ? `These photos were deleted on ${formatDate(request.documents_deleted_at)}.`
+                  : "There are no photos on this request."}
+              {!request.has_documents && canEditDocuments && " If the student sent them another way, add them here."}
             </p>
           )}
         </CardBox>
@@ -320,6 +356,26 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
           </CardBox>
         )}
 
+        {request.history.length > 0 && (
+          <CardBox>
+            <h5 className="font-semibold mb-3">Staff actions</h5>
+            {request.history.map((h, i) => (
+              <div
+                key={`${h.created_at}-${i}`}
+                className="py-2 text-sm border-b border-dashed border-border dark:border-darkborder last:border-0"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span>
+                    {historyLabel(h)} by {h.by || "staff"}
+                  </span>
+                  <span className="text-darklink shrink-0">{formatDate(h.created_at)}</span>
+                </div>
+                {h.reason && <p className="text-xs text-darklink mt-1">{h.reason}</p>}
+              </div>
+            ))}
+          </CardBox>
+        )}
+
         {request.document_views.length > 0 && (
           <CardBox>
             <h5 className="font-semibold mb-3">Who opened the photos</h5>
@@ -337,11 +393,24 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
       <Modal show={approving} onClose={() => !busy && setApproving(false)} size="md">
         <ModalHeader>Approve join request</ModalHeader>
         <ModalBody>
+          {declined && (
+            <div className="rounded-xl bg-lightwarning text-warningemphasis dark:text-warning p-3 text-sm mb-3">
+              This request was declined
+              {request.reviewer ? ` by ${request.reviewer.name || "someone"} (${request.reviewer.kind === "staff" ? "staff" : "Trybe admin"})` : ""}
+              {request.reviewed_at ? ` on ${formatDate(request.reviewed_at)}` : ""}
+              {request.rejection_reason ? `: “${request.rejection_reason}”` : "."}
+            </div>
+          )}
           <p className="text-sm">
             <span className="font-semibold">{a.full_name}</span> joins{" "}
-            <span className="font-semibold">{request.trybe.name}</span> as a member and gets a notification. Their ID
-            photos are kept while they are a member.
+            <span className="font-semibold">{request.trybe.name}</span> as a member and gets a notification that
+            their request was approved. Their ID photos are kept while they are a member.
           </p>
+          {declined && !request.has_documents && (
+            <p className="text-sm text-darklink mt-2">
+              There are no photos on this request. You can add the ones they sent you first.
+            </p>
+          )}
         </ModalBody>
         <ModalFooter>
           <Button color="gray" onClick={() => setApproving(false)} disabled={busy}>
@@ -353,6 +422,18 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
           </Button>
         </ModalFooter>
       </Modal>
+
+      <AddDocumentsModal
+        request={request}
+        show={addingDocs}
+        onClose={() => setAddingDocs(false)}
+        onSaved={() => {
+          setAddingDocs(false);
+          // Open links point at the replaced files.
+          setLinks(null);
+          setExpiresAt(null);
+        }}
+      />
 
       <Modal show={rejecting} onClose={() => !busy && setRejecting(false)} size="lg">
         <ModalHeader>Reject join request</ModalHeader>

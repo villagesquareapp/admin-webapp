@@ -222,7 +222,20 @@ interface ITrybeJoinRequestDetail extends ITrybeJoinRequest {
     rejection_reason: string | null;
   }[];
   document_views: { viewed_at: string; viewer_kind: string; viewer_name: string | null }[];
+  documents_on_file: Record<TrybeDocumentKind, boolean>;
+  // Staff actions on this request, newest first.
+  history: {
+    action: "approved" | "rejected" | "documents_updated";
+    created_at: string;
+    reason: string | null;
+    by: string | null;
+    kinds: TrybeDocumentKind[] | null;
+    // "rejected" when staff approved a declined request.
+    previous_status: string | null;
+  }[];
 }
+
+type TrybeDocumentKind = "id_front" | "id_back" | "selfie";
 
 interface ITrybeDocumentLinks {
   id_front: string | null;
