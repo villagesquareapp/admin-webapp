@@ -82,7 +82,7 @@ const Page = async (props: { searchParams: Promise<Params> }) => {
           </Link>
         </div>
         <Suspense
-          key={JSON.stringify({ tab, page, limit, status, filters })}
+          key={tab}
           fallback={<div className="h-[420px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
         >
           {tab === "requests" ? (

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { createColumnHelper } from "@/utils/table";
 import { formatDistanceToNow } from "date-fns";
 import { Checkbox, Modal, ModalBody, ModalFooter, ModalHeader, Textarea, Spinner } from "flowbite-react";
@@ -41,6 +42,7 @@ const JoinRequestsTable = ({
   pageSize: number;
 }) => {
   const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const searchParams = useSearchParams();
   const col = createColumnHelper<ITrybeJoinRequest>();
   const [selected, setSelected] = useState<string[]>([]);
@@ -76,7 +78,7 @@ const JoinRequestsTable = ({
     const params = new URLSearchParams(searchParams.toString());
     params.delete("trybe_id");
     params.set("page", "1");
-    router.replace(`?${params.toString()}`, { scroll: false });
+    replaceQuery(params);
   };
 
   const columns = [

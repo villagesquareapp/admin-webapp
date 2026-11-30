@@ -33,7 +33,7 @@ const Page = async (props: { params: Promise<{ user_id: string }>; searchParams:
     <>
       <VflixBreadcrumb title="Creator" items={BCrumb} backTo="/dashboards/vflix" />
       <Suspense
-        key={`${userId}-${page}-${limit}`}
+        key={userId}
         fallback={<div className="h-[600px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
       >
         <CreatorWrapper userId={userId} page={page} limit={limit} />

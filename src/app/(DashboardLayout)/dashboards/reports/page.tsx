@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { QueryLink } from "@/app/context/queryNavigation";
 import { Icon } from "@iconify/react";
 import { getAllReports, getReportReasons, getReportStats } from "@/app/api/report";
 import KpiCard from "@/app/components/shared/KpiCard";
@@ -99,9 +100,9 @@ const ReportStatsWrapper = async () => {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {statusCards.map((c) => (
-          <Link key={c.status} href={`?status=${c.status}&page=1`} className="block">
+          <QueryLink key={c.status} href={`?status=${c.status}&page=1`} className="block">
             <KpiCard icon={c.icon} value={c.value ?? 0} label={c.label} tone={c.tone} />
-          </Link>
+          </QueryLink>
         ))}
         <KpiCard
           icon="solar:calendar-mark-linear"
@@ -228,7 +229,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
           </Suspense>
         </div>
         <div className="col-span-12">
-          <Suspense key={`${page}-${limit}-${service}-${status}-${reasonId}-${handledBy}`} fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+          <Suspense fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
             <ReportTableWrapper
               page={page}
               limit={limit}

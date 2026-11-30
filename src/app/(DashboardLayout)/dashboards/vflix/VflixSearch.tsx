@@ -1,13 +1,14 @@
 "use client";
 
 import { TextInput } from "flowbite-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { HiOutlineSearch } from "react-icons/hi";
 
 const VflixSearch = ({ placeholder = "Search caption..." }: { placeholder?: string }) => {
-  const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const searchParams = useSearchParams();
   const [value, setValue] = useState(searchParams.get("search") || "");
 
@@ -19,7 +20,7 @@ const VflixSearch = ({ placeholder = "Search caption..." }: { placeholder?: stri
       params.delete("search");
     }
     params.set("page", "1");
-    router.replace(`?${params.toString()}`, { scroll: false });
+    replaceQuery(params);
   }, 400);
 
   return (

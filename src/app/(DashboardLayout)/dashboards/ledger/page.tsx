@@ -53,7 +53,7 @@ const Page = async (props: { searchParams: Promise<Params> }) => {
       <Suspense fallback={<div className="h-[340px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
         <Overview />
       </Suspense>
-      <Suspense key={JSON.stringify(params)} fallback={<div className="h-[420px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+      <Suspense fallback={<div className="h-[420px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
         <List params={params} />
       </Suspense>
     </div>
