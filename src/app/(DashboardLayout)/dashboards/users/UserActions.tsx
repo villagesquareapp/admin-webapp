@@ -176,7 +176,9 @@ const UserActions = ({ user, statuses, statusLoading }: { user: IUser, statuses:
                       className="mt-1"
                     />
                     <p className="text-xs text-darklink mt-2">
-                      Ban and suspend sign the user out. They never see this note.
+                      Suspend, ban, disable and archive sign the user out everywhere, end any livestream, Echo or
+                      meeting they&apos;re hosting, and take them off anyone else&apos;s live stage. They never see
+                      this note.
                     </p>
                   </div>
                   <div className="flex justify-end gap-4 mt-8">
