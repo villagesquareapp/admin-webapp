@@ -67,7 +67,6 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
 
   return (
     <Suspense
-      key={`${page}-${limit}-${reason}-${media_type}-${search}`}
       fallback={<div className="h-[500px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
     >
       <Wrapper page={page} limit={limit} reason={reason} media_type={media_type} search={search} />

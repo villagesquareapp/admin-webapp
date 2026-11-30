@@ -19,7 +19,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
           order. Renaming or turning off a level doesn&apos;t change answers students already gave.
         </p>
       </div>
-      <Suspense key={kind ?? "all"} fallback={<div className="h-[520px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+      <Suspense fallback={<div className="h-[520px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
         <Wrapper kind={kind} />
       </Suspense>
     </div>

@@ -50,7 +50,6 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
         </p>
       </div>
       <Suspense
-        key={JSON.stringify({ ...filters, page, limit })}
         fallback={<div className="h-[520px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
       >
         <Wrapper filters={filters} page={page} limit={limit} />

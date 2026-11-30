@@ -5,6 +5,7 @@ import Header from "./layout/vertical/header/Header";
 import { Customizer } from "./layout/shared/customizer/Customizer";
 import { CustomizerContext } from "@/app/context/customizerContext";
 import Logo from "./layout/shared/logo/Logo";
+import { QueryNavigationProvider } from "@/app/context/queryNavigation";
 
 export default function Layout({
   children,
@@ -14,6 +15,7 @@ export default function Layout({
   const { activeLayout, isLayout, isCollapse } = useContext(CustomizerContext);
 
   return (
+    <QueryNavigationProvider>
     <div className="flex w-full min-h-screen">
       {isCollapse == "mini-sidebar" ? (
         <div className="hidden xl:flex fixed start-4 top-5 items-center gap-3">
@@ -47,5 +49,6 @@ export default function Layout({
         </div>
       </div>
     </div>
+    </QueryNavigationProvider>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { useTransition } from "react";
 import Image from "next/image";
 import { createColumnHelper } from "@/utils/table";
@@ -31,6 +32,7 @@ const CreatorsView = ({
   pageSize: number;
 }) => {
   const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const pathname = usePathname();
   const params = useSearchParams();
   const [, startTransition] = useTransition();
@@ -40,7 +42,7 @@ const CreatorsView = ({
     if (value) p.set(key, value);
     else p.delete(key);
     p.set("page", "1");
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+    replaceQuery(p, pathname);
   };
   const onSearch = useDebouncedCallback((v: string) => setParam("search", v), 400);
 

@@ -9,8 +9,9 @@ import {
 } from "@tabler/icons-react";
 import { flexRender, useTable } from "@tanstack/react-table";
 import { appTableFeatures } from "@/utils/table";
-import { Dropdown, DropdownItem, Select } from "flowbite-react";
+import { Dropdown, DropdownItem, Select, Spinner } from "flowbite-react";
 import { Button } from "@/app/components/shared/Button";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 import { HiOutlineDotsVertical } from "react-icons/hi";
@@ -58,6 +59,7 @@ function ReusableTable({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isPending, replaceQuery } = useQueryNavigation();
 
   // Add state for each filter
   const [filterValues, setFilterValues] = React.useState<{ [key: string]: string }>({});
@@ -86,10 +88,7 @@ function ReusableTable({
     // Reset to first page when filter changes
     params.set("page", "1");
 
-    // Use router.replace instead of push
-    router.replace(`?${params.toString()}`, {
-      scroll: false,
-    });
+    replaceQuery(params);
   };
 
   // Paging is server-side: the controls below use currentPage and totalPages.
@@ -104,9 +103,7 @@ function ReusableTable({
     params.set("page", String(newPage));
     params.set("limit", String(pageSize));
 
-    router.replace(`?${params.toString()}`, {
-      scroll: false,
-    });
+    replaceQuery(params);
   };
 
   const handlePageSizeChange = (newPageSize: number) => {
@@ -114,9 +111,7 @@ function ReusableTable({
     params.set("page", "1");
     params.set("limit", String(newPageSize));
 
-    router.replace(`?${params.toString()}`, {
-      scroll: false,
-    });
+    replaceQuery(params);
   };
 
   return (
@@ -195,7 +190,12 @@ function ReusableTable({
         </div>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto" aria-busy={isPending}>
+          {isPending && (
+            <div className="absolute inset-x-0 top-12 z-10 flex justify-center pointer-events-none">
+              <Spinner size="lg" aria-label="Loading" />
+            </div>
+          )}
           <table className="min-w-full">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -215,7 +215,11 @@ function ReusableTable({
                 </tr>
               ))}
             </thead>
-            <tbody className="divide-y divide-border dark:divide-darkborder">
+            <tbody
+              className={`divide-y divide-border dark:divide-darkborder transition-opacity ${
+                isPending ? "opacity-40 pointer-events-none" : ""
+              }`}
+            >
               {table.getRowModel().rows.length > 0 ? (
                 table.getRowModel().rows.map((row) => (
                   <tr

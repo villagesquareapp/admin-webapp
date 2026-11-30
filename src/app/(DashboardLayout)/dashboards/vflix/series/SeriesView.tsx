@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import Image from "next/image";
 import { createColumnHelper } from "@/utils/table";
 import { Icon } from "@iconify/react";
@@ -28,7 +29,7 @@ const SeriesView = ({
   currentPage: number;
   pageSize: number;
 }) => {
-  const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const pathname = usePathname();
   const params = useSearchParams();
   const onSearch = useDebouncedCallback((v: string) => {
@@ -36,7 +37,7 @@ const SeriesView = ({
     if (v) p.set("search", v);
     else p.delete("search");
     p.set("page", "1");
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+    replaceQuery(p, pathname);
   }, 400);
 
   const col = createColumnHelper<IVflixSeries>();

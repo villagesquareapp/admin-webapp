@@ -118,7 +118,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
 
       <div>
         <h5 className="text-sm font-bold text-darklink uppercase tracking-wide mb-2.5">Transfers</h5>
-        <Suspense key={`t-${page}-${limit}`} fallback={skeleton("h-[420px]")}>
+        <Suspense fallback={skeleton("h-[420px]")}>
           <TransfersWrapper page={page} limit={limit} />
         </Suspense>
       </div>

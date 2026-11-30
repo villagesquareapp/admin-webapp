@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { Drawer } from "flowbite-react";
 import { Icon } from "@iconify/react";
 import { toast } from "sonner";
@@ -129,7 +130,7 @@ const TransactionDrawer = ({ tx, onClose }: { tx: ILedgerTransaction | null; onC
 };
 
 const TransactionsTable = ({ page }: { page: ILedgerPage<ILedgerTransaction> | null }) => {
-  const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const params = useSearchParams();
   const [open, setOpen] = useState<ILedgerTransaction | null>(null);
   const accountId = params.get("account_id");
@@ -176,7 +177,7 @@ const TransactionsTable = ({ page }: { page: ILedgerPage<ILedgerTransaction> | n
     const p = new URLSearchParams(params.toString());
     p.delete("account_id");
     p.set("page", "1");
-    router.replace(`?${p.toString()}`, { scroll: false });
+    replaceQuery(p);
   };
 
   return (

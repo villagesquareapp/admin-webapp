@@ -2,7 +2,8 @@
 
 import { Icon } from "@iconify/react";
 import { Checkbox, Select } from "flowbite-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useQueryNavigation } from "@/app/context/queryNavigation";
 
 export const INSTITUTION_KINDS: { value: InstitutionKind; label: string }[] = [
   { value: "university", label: "University" },
@@ -98,14 +99,14 @@ export const FilterBar = ({
 }: {
   filters: { key: string; options: { value: string; label: string }[] }[];
 }) => {
-  const router = useRouter();
+  const { replaceQuery } = useQueryNavigation();
   const searchParams = useSearchParams();
   const change = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(key, value);
     else params.delete(key);
     params.set("page", "1");
-    router.replace(`?${params.toString()}`, { scroll: false });
+    replaceQuery(params);
   };
   return (
     <div className="flex flex-wrap gap-2">
