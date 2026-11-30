@@ -247,6 +247,21 @@ export const getJoinRequestDocuments = async (uuid: string) => {
   );
 };
 
+// Documents a student sent another way. The form carries any of id_front,
+// id_back and selfie; each replaces what's on file.
+export const uploadJoinRequestDocuments = async (uuid: string, form: FormData) => {
+  const token = await getToken();
+  return mutated(
+    await baseApiCall<ITrybeJoinRequestDetail>(
+      "POST",
+      `trybes/join-requests/${encodeURIComponent(uuid)}/documents`,
+      { body: form, isFormData: true },
+      token
+    )
+  );
+};
+
+// Pending requests, and declined ones staff change their mind about.
 export const approveJoinRequest = async (uuid: string) => {
   const token = await getToken();
   return mutated(await apiPost(`trybes/join-requests/${encodeURIComponent(uuid)}/approve`, {}, token));
