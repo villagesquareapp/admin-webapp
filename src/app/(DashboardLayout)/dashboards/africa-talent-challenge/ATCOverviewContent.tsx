@@ -1,5 +1,6 @@
 "use client";
 
+import { useOptimistic, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -47,10 +48,16 @@ const ATCOverviewContent = ({ data }: { data: ATCOverviewData }) => {
   const params = useSearchParams();
   const { stats, leaderboard, active_episode, recent_applications, suggestion, periods, period } = data;
 
+  const [isPending, startTransition] = useTransition();
+  // The picker shows the new period at once; the figures stay (dimmed) until it loads.
+  const [shownPeriod, setShownPeriod] = useOptimistic(period);
   const setPeriod = (v: string) => {
     const p = new URLSearchParams(params.toString());
     if (v) p.set("period", v); else p.delete("period");
-    router.replace(`?${p.toString()}`, { scroll: false });
+    startTransition(() => {
+      setShownPeriod(v);
+      router.replace(`?${p.toString()}`, { scroll: false });
+    });
   };
 
   const kpis = stats ? [
@@ -66,7 +73,7 @@ const ATCOverviewContent = ({ data }: { data: ATCOverviewData }) => {
   ] : [];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div aria-busy={isPending} className={`flex flex-col gap-5 [&>*]:transition-opacity ${isPending ? "[&>*:not(:first-child)]:opacity-50" : ""}`}>
       {/* header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
@@ -76,7 +83,7 @@ const ATCOverviewContent = ({ data }: { data: ATCOverviewData }) => {
         <div className="flex items-center gap-2 flex-wrap">
           {periods.length > 0 && (
             <select
-              value={period}
+              value={shownPeriod}
               onChange={(e) => setPeriod(e.target.value)}
               className="border border-ld bg-transparent rounded-lg text-sm h-10 px-3 focus:ring-primary focus:border-primary"
             >

@@ -22,6 +22,8 @@ import { FilterBar, INSTITUTION_KINDS, KindChips, KindPicker, splitList } from "
 
 const TABS = ["list", "unmatched"] as const;
 
+const TabLoading = () => <div className="h-[420px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />;
+
 type Draft = {
   uuid?: string;
   name: string;
@@ -428,9 +430,10 @@ const DepartmentsContent = ({
 
   return (
     <>
-      <Tabs aria-label="Departments" variant="underline" onActiveTabChange={changeTab}>
+      {/* Keyed by the loaded tab (Tabs reads `active` only on mount); a clicked tab shows TabLoading until its data arrives. */}
+      <Tabs key={tab} aria-label="Departments" variant="underline" onActiveTabChange={changeTab}>
         <TabItem active={tab === "list"} title="All departments" icon={() => <Icon icon="solar:list-check-line-duotone" height={18} className="me-2" />}>
-          {tab === "list" && (
+          {tab === "list" ? (
             <div className="flex flex-col gap-4">
               <FilterBar
                 filters={[
@@ -471,6 +474,8 @@ const DepartmentsContent = ({
                 }
               />
             </div>
+          ) : (
+            <TabLoading />
           )}
         </TabItem>
         <TabItem
@@ -483,7 +488,7 @@ const DepartmentsContent = ({
           }
           icon={() => <Icon icon="solar:question-square-line-duotone" height={18} className="me-2" />}
         >
-          {tab === "unmatched" && (
+          {tab === "unmatched" ? (
             <div className="flex flex-col gap-4">
               {filtered && (
                 <div className="flex items-center justify-between rounded-lg bg-lightinfo text-info text-sm px-3 py-2">
@@ -505,6 +510,8 @@ const DepartmentsContent = ({
                 extraButtons={<PostSearch placeholder="Search typed answers..." />}
               />
             </div>
+          ) : (
+            <TabLoading />
           )}
         </TabItem>
       </Tabs>
