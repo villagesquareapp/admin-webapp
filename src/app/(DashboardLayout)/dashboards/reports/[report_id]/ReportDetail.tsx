@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import CardBox from "@/app/components/shared/CardBox";
 import ResolveReportModal, { ReportAction } from "@/app/components/shared/ResolveReportModal";
 import { getReportScreenshots } from "@/app/api/report";
-import { PostOriginals, PrivatePicture, usePrivateLinks } from "@/app/components/shared/PrivateFiles";
+import { PostOriginals, PrivatePictureGrid, usePrivateLinks } from "@/app/components/shared/PrivateFiles";
+import { usePhotoViewer } from "@/app/components/shared/PhotoViewer";
 import { Person, TrybeAvatar } from "../../trybes/trybeUi";
 import { History, Records, RelatedReports, ReviewButtons, reviewerName } from "./ReportRecords";
 
@@ -39,15 +40,58 @@ const Screenshots = ({ report }: { report: IReportDetail }) => {
         )}
       </div>
       {links.data ? (
-        <div className="grid grid-cols-2 gap-3">
-          {links.data.links.map((url, i) => (
-            <PrivatePicture key={i} url={url} label={`Screenshot ${i + 1}`} />
-          ))}
-        </div>
+        <PrivatePictureGrid
+          className="grid grid-cols-2 gap-3"
+          title="Reporter's screenshots"
+          note={`Links expire in ${links.secondsLeft}s`}
+          photos={links.data.links.map((url, i) => ({ key: String(i), label: `Screenshot ${i + 1}`, url }))}
+        />
       ) : (
         <p className="text-sm text-darklink">Opening them is logged against your account.</p>
       )}
     </CardBox>
+  );
+};
+
+// Photos open in the viewer at full size; videos and other files still open
+// in a new tab.
+const TargetMedia = ({ media }: { media: NonNullable<IReportTarget["media"]> }) => {
+  const photos = media.flatMap((m, i) =>
+    m.media_type === "image" && m.url ? [{ key: m.uuid, title: `Photo ${i + 1}`, url: m.url }] : []
+  );
+  const { open, viewer } = usePhotoViewer(photos, { title: "Reported content" });
+  return (
+    <div className="flex flex-wrap gap-2">
+      {media.map((m) => {
+        const thumb = (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={m.thumbnail || m.url || ""}
+            alt={m.media_type}
+            className="size-24 rounded-lg object-cover bg-lightgray dark:bg-dark"
+          />
+        );
+        return photos.some((p) => p.key === m.uuid) ? (
+          <button
+            key={m.uuid}
+            type="button"
+            onClick={() => open(m.uuid)}
+            title="View photo"
+            className="group relative cursor-zoom-in rounded-lg"
+          >
+            {thumb}
+            <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Icon icon="solar:magnifer-zoom-in-linear" height={22} />
+            </span>
+          </button>
+        ) : (
+          <a key={m.uuid} href={m.url ?? "#"} target="_blank" rel="noreferrer noopener">
+            {thumb}
+          </a>
+        );
+      })}
+      {viewer}
+    </div>
   );
 };
 
@@ -95,20 +139,7 @@ const Target = ({ target }: { target: IReportTarget | null }) => {
         <p className="text-sm whitespace-pre-line break-words">{heading}</p>
       )}
 
-      {target.media && target.media.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {target.media.map((m) => (
-            <a key={m.uuid} href={m.url ?? "#"} target="_blank" rel="noreferrer noopener">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={m.thumbnail || m.url || ""}
-                alt={m.media_type}
-                className="size-24 rounded-lg object-cover bg-lightgray dark:bg-dark"
-              />
-            </a>
-          ))}
-        </div>
-      )}
+      {target.media && target.media.length > 0 && <TargetMedia media={target.media} />}
 
       {target.author && (
         <div>
