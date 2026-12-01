@@ -28,7 +28,7 @@ const Page = async (props: { searchParams: Promise<{ [key: string]: string | str
   const searchParams = await props.searchParams;
   const period = (searchParams.period as string) || "";
   return (
-    <Suspense key={period} fallback={<div className="h-[600px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
+    <Suspense fallback={<div className="h-[600px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}>
       <OverviewWrapper period={period} />
     </Suspense>
   );

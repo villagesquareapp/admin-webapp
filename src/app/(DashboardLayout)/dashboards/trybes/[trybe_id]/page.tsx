@@ -35,7 +35,7 @@ const Page = async (props: { params: Promise<{ trybe_id: string }>; searchParams
   const searchParams = await props.searchParams;
   return (
     <Suspense
-      key={`${params.trybe_id}-${searchParams.tab ?? ""}`}
+      key={params.trybe_id}
       fallback={<div className="h-[600px] w-full animate-pulse bg-gray-100 dark:bg-gray-800 rounded-3xl" />}
     >
       <Wrapper id={params.trybe_id} searchParams={searchParams} />

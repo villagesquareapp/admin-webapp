@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@iconify/react";
-import { Modal, ModalBody, ModalFooter, ModalHeader, TabItem, Tabs, Textarea, Spinner } from "flowbite-react";
+import { Modal, ModalBody, ModalFooter, ModalHeader, TabItem, Tabs, Textarea, Spinner, type TabsRef } from "flowbite-react";
 import { Button } from "@/app/components/shared/Button";
 import { toast } from "sonner";
 import CardBox from "@/app/components/shared/CardBox";
@@ -129,7 +129,7 @@ const TrybeDetailContent = ({
   membersPages,
   page,
   limit,
-  tab,
+  tab: initialTab,
 }: {
   trybe: ITrybeDetail | null;
   types: ITrybeType[];
@@ -141,6 +141,8 @@ const TrybeDetailContent = ({
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const tabsRef = useRef<TabsRef>(null);
+  const [tab, setTab] = useState<TrybeTab>(initialTab);
   const [action, setAction] = useState<StatusAction | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -159,15 +161,18 @@ const TrybeDetailContent = ({
     );
   }
 
+  // Switches in the browser only (no server render); the URL keeps the tab for reloads and links.
   const changeTab = (index: number) => {
+    setTab(TRYBE_TABS[index]);
     const params = new URLSearchParams(searchParams.toString());
     if (index > 0) params.set("tab", TRYBE_TABS[index]);
     else params.delete("tab");
-    params.delete("page");
-    router.replace(`?${params.toString()}`, { scroll: false });
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   };
 
-  const openTab = (name: string) => changeTab(Math.max(0, TRYBE_TABS.indexOf(name as TrybeTab)));
+  // Goes through Tabs so its own highlighted tab follows.
+  const openTab = (name: string) => tabsRef.current?.setActiveTab(Math.max(0, TRYBE_TABS.indexOf(name as TrybeTab)));
 
   const runAction = async () => {
     if (!action) return;
@@ -252,7 +257,7 @@ const TrybeDetailContent = ({
         </div>
       )}
 
-      <Tabs aria-label="Trybe" variant="underline" onActiveTabChange={changeTab}>
+      <Tabs ref={tabsRef} aria-label="Trybe" variant="underline" onActiveTabChange={changeTab}>
         <TabItem active={tab === "overview"} title="Overview" icon={() => <Icon icon="solar:chart-2-line-duotone" height={18} className="me-2" />}>
           {tab === "overview" && <TrybeOverview trybe={trybe} onTab={openTab} />}
         </TabItem>
