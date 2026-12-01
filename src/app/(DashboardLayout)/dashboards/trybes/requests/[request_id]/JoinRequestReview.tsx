@@ -10,13 +10,14 @@ import CardBox from "@/app/components/shared/CardBox";
 import { approveJoinRequest, getJoinRequestDocuments, rejectJoinRequest } from "@/app/api/trybes";
 import { formatDate } from "@/utils/dateUtils";
 import { Chip, KV, Person, REJECT_REASONS, label } from "../../trybeUi";
+import PhotoViewer from "@/app/components/shared/PhotoViewer";
 import AddDocumentsModal from "./AddDocumentsModal";
 
 const isPdf = (url: string | null) => !!url && /\.pdf(\?|$)/i.test(url);
 
 // Signed links go straight to S3 from the browser (no Next image proxy, so
 // the photos are never cached on our servers) and stop working after 5 minutes.
-const Document = ({ title, url }: { title: string; url: string | null }) => (
+const Document = ({ title, url, onOpen }: { title: string; url: string | null; onOpen: () => void }) => (
   <div className="flex flex-col gap-2">
     <p className="text-sm font-semibold">{title}</p>
     {!url ? (
@@ -36,7 +37,7 @@ const Document = ({ title, url }: { title: string; url: string | null }) => (
         </span>
       </a>
     ) : (
-      <a href={url} target="_blank" rel="noreferrer noopener">
+      <button type="button" onClick={onOpen} className="group relative block w-full cursor-zoom-in" title={`View ${title}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
@@ -44,10 +45,20 @@ const Document = ({ title, url }: { title: string; url: string | null }) => (
           referrerPolicy="no-referrer"
           className="h-56 w-full rounded-xl object-contain bg-lightgray dark:bg-dark border border-border dark:border-darkborder"
         />
-      </a>
+        <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <Icon icon="solar:magnifer-zoom-in-linear" height={14} />
+          View
+        </span>
+      </button>
     )}
   </div>
 );
+
+const DOCUMENT_TITLES: Record<TrybeDocumentKind, string> = {
+  id_front: "ID front",
+  id_back: "ID back",
+  selfie: "Selfie",
+};
 
 const DOCUMENT_NAMES: Record<TrybeDocumentKind, string> = {
   id_front: "ID front",
@@ -73,6 +84,7 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [addingDocs, setAddingDocs] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -84,6 +96,7 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
     if (expiresAt && now >= expiresAt) {
       setLinks(null);
       setExpiresAt(null);
+      setViewing(null);
     }
   }, [now, expiresAt]);
 
@@ -108,6 +121,14 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
   const declined = request.status === "rejected";
   const canEditDocuments = request.status !== "withdrawn";
   const secondsLeft = expiresAt ? Math.max(0, Math.round((expiresAt - now) / 1000)) : 0;
+  const kinds = Object.keys(DOCUMENT_TITLES) as TrybeDocumentKind[];
+  // PDFs open in the browser's own viewer instead.
+  const photos = links
+    ? kinds.flatMap((k) => {
+        const url = links[k];
+        return url && !isPdf(url) ? [{ key: k, title: DOCUMENT_TITLES[k], url }] : [];
+      })
+    : [];
 
   const showDocuments = async () => {
     setLoadingDocs(true);
@@ -314,9 +335,9 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
           </div>
           {links ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Document title="ID front" url={links.id_front} />
-              <Document title="ID back" url={links.id_back} />
-              <Document title="Selfie" url={links.selfie} />
+              {kinds.map((k) => (
+                <Document key={k} title={DOCUMENT_TITLES[k]} url={links[k]} onOpen={() => setViewing(k)} />
+              ))}
             </div>
           ) : (
             <p className="text-sm text-darklink">
@@ -432,7 +453,16 @@ const JoinRequestReview = ({ request }: { request: ITrybeJoinRequestDetail | nul
           // Open links point at the replaced files.
           setLinks(null);
           setExpiresAt(null);
+          setViewing(null);
         }}
+      />
+
+      <PhotoViewer
+        photos={photos}
+        openKey={links ? viewing : null}
+        onOpenKeyChange={setViewing}
+        title={`${a.full_name}: ID and selfie`}
+        note={links ? `Hides in ${secondsLeft}s` : null}
       />
 
       <Modal show={rejecting} onClose={() => !busy && setRejecting(false)} size="lg">
