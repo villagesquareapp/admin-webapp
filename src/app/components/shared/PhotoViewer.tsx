@@ -372,4 +372,13 @@ const PhotoViewer = ({ photos, openKey, onOpenKeyChange, title, note }: Props) =
   );
 };
 
+// For pages that draw their own thumbnails: call open(key) from one.
+export function usePhotoViewer(photos: ViewerPhoto[], options: { title?: string; note?: React.ReactNode } = {}) {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  return {
+    open: setOpenKey,
+    viewer: <PhotoViewer photos={photos} openKey={openKey} onOpenKeyChange={setOpenKey} {...options} />,
+  };
+}
+
 export default PhotoViewer;
