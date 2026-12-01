@@ -1,5 +1,6 @@
 "use client";
 
+import { useOptimistic, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,10 +14,16 @@ const rankTone = (r: number) =>
 const LeaderboardView = ({ data, periods, period }: { data: ILeaderboardResponse | null; periods: IATCPeriod[]; period: string }) => {
   const router = useRouter();
   const params = useSearchParams();
+  const [isPending, startTransition] = useTransition();
+  // The picker shows the new period at once; the figures stay (dimmed) until it loads.
+  const [shownPeriod, setShownPeriod] = useOptimistic(period);
   const setPeriod = (v: string) => {
     const p = new URLSearchParams(params.toString());
     if (v) p.set("period", v); else p.delete("period");
-    router.replace(`?${p.toString()}`, { scroll: false });
+    startTransition(() => {
+      setShownPeriod(v);
+      router.replace(`?${p.toString()}`, { scroll: false });
+    });
   };
 
   const rows = data?.leaderboard || [];
@@ -36,14 +43,14 @@ const LeaderboardView = ({ data, periods, period }: { data: ILeaderboardResponse
           </div>
         </div>
         {periods.length > 0 && (
-          <select value={period} onChange={(e) => setPeriod(e.target.value)} className="border border-ld bg-transparent rounded-lg text-sm h-10 px-3 focus:ring-primary focus:border-primary">
+          <select value={shownPeriod} onChange={(e) => setPeriod(e.target.value)} className="border border-ld bg-transparent rounded-lg text-sm h-10 px-3 focus:ring-primary focus:border-primary">
             <option value="">All periods</option>
             {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
         )}
       </div>
 
-      <CardBox>
+      <CardBox className={`transition-opacity ${isPending ? "opacity-50" : ""}`}>
         {rows.length ? (
           <div className="flex flex-col divide-y divide-border dark:divide-darkborder">
             {rows.map((p) => (
