@@ -2,11 +2,12 @@
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Label, TextInput, FileInput, Spinner } from "flowbite-react";
+import { Label, TextInput, Spinner } from "flowbite-react";
 import { Button } from "@/app/components/shared/Button";
 import React, { useState, useEffect, FormEvent } from "react";
 import { toast } from "sonner";
-import { editGift } from "@/app/api/gift";
+import { editGift, renameGift } from "@/app/api/gift";
+import { usePermissions } from "@/utils/permissions";
 
 interface Props {
   isOpen: boolean;
@@ -19,49 +20,49 @@ interface Props {
 const EditGiftModal: React.FC<Props> = ({ isOpen, onClose, gift, onGiftUpdated }) => {
   const [name, setName] = useState(gift.name);
   const [value, setValue] = useState(gift.value.toString());
-  // const [icon, setIcon] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const { can } = usePermissions();
+  // The name is catalog.manage, the price finance.manage; the picture has its own action.
+  const canRename = can("catalog.manage");
+  const canPrice = can("finance.manage");
 
   useEffect(() => {
     setName(gift.name);
     setValue(gift.value.toString());
-    // setIcon(null);
   }, [gift]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    const newName = name.trim();
+    const renaming = canRename && newName !== gift.name;
+    const repricing = canPrice && Number(value) !== Number(gift.value);
+    if (!renaming && !repricing) {
+      onClose();
+      return;
+    }
+
     try {
       setLoading(true);
-
-      // Optional: send to backend via your update API
-      // const response = await updateGift(gift.uuid, { name, value, icon });
-
-      const response = await editGift(gift.uuid, {
-        name,
-        value: Number(value),
-      });
-
-      // const updatedGift: IGifting = {
-      //   ...gift,
-      //   name,
-      //   value: Number(value),
-      //   // icon: icon ? URL.createObjectURL(icon) : gift.icon, // for preview/demo
-      // };
-
-      if (response.status) {
-        toast.success("Gift updated successfully");
-        // onGiftUpdated({ ...gift, name, value: Number(value) });
-        await onGiftUpdated();
-        onClose();
-      } else {
-        toast.error(response.message || "Failed to update gift");
+      if (renaming) {
+        const res = await renameGift(gift.uuid, newName);
+        if (!res.status) {
+          toast.error(res.message || "Failed to rename the gift");
+          return;
+        }
       }
-
-      // onSave(updatedGift);
-      // toast.success("Gift updated!");
-      // onClose();
-    } catch (err) {
+      if (repricing) {
+        const res = await editGift(gift.uuid, { value: Number(value) });
+        if (!res.status) {
+          toast.error(res.message || "Failed to change the price");
+          if (renaming) await onGiftUpdated();
+          return;
+        }
+      }
+      toast.success("Gift updated successfully");
+      await onGiftUpdated();
+      onClose();
+    } catch {
       toast.error("Failed to update gift");
     } finally {
       setLoading(false);
@@ -101,6 +102,8 @@ const EditGiftModal: React.FC<Props> = ({ isOpen, onClose, gift, onGiftUpdated }
                   <TextInput
                     id="name"
                     value={name}
+                    maxLength={60}
+                    disabled={!canRename}
                     onChange={(e) => setName(e.target.value)}
                     required
                   />
@@ -112,19 +115,17 @@ const EditGiftModal: React.FC<Props> = ({ isOpen, onClose, gift, onGiftUpdated }
                     id="value"
                     type="number"
                     value={value}
+                    disabled={!canPrice}
                     onChange={(e) => setValue(e.target.value)}
                     required
                   />
                 </div>
 
-                {/* <div className="mb-4">
-                  <Label htmlFor="icon">Icon</Label>
-                  <FileInput
-                    id="icon"
-                    accept="image/*"
-                    onChange={(e) => setIcon(e.target.files?.[0] || null)}
-                  />
-                </div> */}
+                {(!canRename || !canPrice) && (
+                  <p className="text-xs text-darklink mb-4">
+                    {!canRename ? "Renaming needs catalogue access." : "Changing the price needs finance access."}
+                  </p>
+                )}
 
                 <div className="flex justify-end gap-4">
                   <Button color="gray" type="button" onClick={onClose} disabled={loading}>

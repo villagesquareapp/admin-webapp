@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/utils/dateUtils";
 import { ECHO_STATUS_TONE } from "@/utils/echoLabels";
 import LivestreamActions from "./LivestreamActions";
+import { formatLiveDuration, LiveBadges, viewerFigure } from "./livestreamUi";
 
 const fmt = (n: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(n || 0);
 
@@ -42,7 +43,10 @@ const LivestreamTable = ({
           </div>
           <div className="min-w-0">
             <p className="font-medium truncate">{info.getValue() || "Untitled stream"}</p>
-            <span className="text-[11px] text-darklink capitalize">{info.row.original.orientation}</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] text-darklink capitalize">{info.row.original.orientation}</span>
+              <LiveBadges s={info.row.original} />
+            </div>
           </div>
         </div>
       ),
@@ -70,7 +74,15 @@ const LivestreamTable = ({
     }),
     col.accessor("users", {
       header: () => <span>Viewers</span>,
-      cell: (info) => <span className="text-sm tabular-nums">{fmt(info.getValue())}</span>,
+      cell: (info) => {
+        const v = viewerFigure(info.row.original);
+        return (
+          <div className="leading-tight">
+            <p className="text-sm tabular-nums">{v.value}</p>
+            <p className="text-[11px] text-darklink">{v.label}</p>
+          </div>
+        );
+      },
     }),
     col.accessor("gifts", {
       header: () => <span>Gifts</span>,
@@ -78,7 +90,11 @@ const LivestreamTable = ({
     }),
     col.accessor("duration", {
       header: () => <span>Duration</span>,
-      cell: (info) => <span className="text-sm text-darklink">{info.getValue() || 0}m</span>,
+      cell: (info) => (
+        <span className="text-sm text-darklink tabular-nums">
+          {formatLiveDuration(info.row.original.duration_seconds ?? info.getValue())}
+        </span>
+      ),
     }),
     col.accessor("status", {
       header: () => <span>Status</span>,

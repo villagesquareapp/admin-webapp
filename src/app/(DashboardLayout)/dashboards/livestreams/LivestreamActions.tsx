@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Dropdown, DropdownItem } from "flowbite-react";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { forceEndLivestream } from "@/app/api/livestream";
 import { executeModeration } from "@/app/api/moderation";
+import { EndLiveModal } from "./livestreamUi";
 
 const LivestreamActions = ({ stream }: { stream: ILivestreams }) => {
   const router = useRouter();
+  const [ending, setEnding] = useState(false);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   const moderate = async (action: string, label: string, confirm?: boolean) => {
@@ -17,14 +19,6 @@ const LivestreamActions = ({ stream }: { stream: ILivestreams }) => {
     const result = (res?.data as { result?: string }[] | undefined)?.[0]?.result;
     if (res?.status && result === "executed") toast.success(label);
     else toast.error(res?.message || "Action failed");
-    router.refresh();
-  };
-
-  const end = async () => {
-    if (!window.confirm("End this livestream now?")) return;
-    const res = await forceEndLivestream(stream.uuid);
-    if (res?.status) toast.success("Livestream ended");
-    else toast.error(res?.message || "Failed to end stream");
     router.refresh();
   };
 
@@ -42,11 +36,18 @@ const LivestreamActions = ({ stream }: { stream: ILivestreams }) => {
       >
         <DropdownItem onClick={() => router.push(`/dashboards/livestreams/${stream.uuid}`)}>View details</DropdownItem>
         {(stream.status === "live" || stream.status === "scheduled") && (
-          <DropdownItem onClick={end}>End stream now</DropdownItem>
+          <DropdownItem onClick={() => setEnding(true)}>End stream now</DropdownItem>
         )}
         <DropdownItem onClick={() => moderate("remove_content", "Stream taken down", true)}>Take down</DropdownItem>
         <DropdownItem onClick={() => moderate("restore_content", "Stream restored")}>Restore</DropdownItem>
       </Dropdown>
+      <EndLiveModal
+        streamId={stream.uuid}
+        title={stream.title}
+        open={ending}
+        onClose={() => setEnding(false)}
+        onDone={() => router.refresh()}
+      />
     </div>
   );
 };

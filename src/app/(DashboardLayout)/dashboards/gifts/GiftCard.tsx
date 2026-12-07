@@ -13,6 +13,8 @@ import { getGiftingOverview } from "@/app/api/gift";
 import AdminAddGift from "./AdminAddGift";
 import EditGiftModal from "./EditGiftModal";
 import ChangeGiftStatus from "./ChangeGiftStatus";
+import ReplaceGiftPicture from "./ReplaceGiftPicture";
+import { usePermissions } from "@/utils/permissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(n || 0);
 const isUrl = (s?: string) => !!s && s.startsWith("http");
@@ -54,6 +56,11 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
   const [statusGift, setStatusGift] = useState<IGifting | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "active" | "disabled">("all");
+  const [pictureGift, setPictureGift] = useState<IGifting | null>(null);
+  const { can } = usePermissions();
+  // Picture and name are catalogue work; the price is finance.
+  const canCatalog = can("catalog.manage");
+  const canEdit = canCatalog || can("finance.manage");
 
   const refresh = async () => {
     const res = await getGiftingOverview();
@@ -137,7 +144,10 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
                 <Dropdown label="" inline dismissOnClick renderTrigger={() => (
                   <button className="size-7 grid place-items-center rounded-full bg-white/90 dark:bg-dark/90 shadow"><HiOutlineDotsVertical size={15} /></button>
                 )}>
-                  <DropdownItem disabled={!g.status} onClick={() => { setEditingGift(toGift(g)); setEditModalOpen(true); }}>Edit</DropdownItem>
+                  {canEdit && (
+                    <DropdownItem disabled={!g.status} onClick={() => { setEditingGift(toGift(g)); setEditModalOpen(true); }}>Edit</DropdownItem>
+                  )}
+                  {canCatalog && <DropdownItem onClick={() => setPictureGift(toGift(g))}>Replace picture</DropdownItem>}
                   <DropdownItem onClick={() => { setStatusGift(toGift(g)); setStatusModalOpen(true); }}>{g.status ? "Disable" : "Enable"}</DropdownItem>
                 </Dropdown>
               </div>
@@ -168,6 +178,7 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
       {editModalOpen && editingGift && (
         <EditGiftModal isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingGift(null); }} gift={editingGift} onGiftUpdated={refresh} />
       )}
+      <ReplaceGiftPicture gift={pictureGift} onClose={() => setPictureGift(null)} onDone={refresh} />
       {statusModalOpen && (
         <ChangeGiftStatus isOpen={statusModalOpen} onClose={() => setStatusModalOpen(false)} gift={statusGift} refreshGifts={refresh} />
       )}

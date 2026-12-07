@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Icon } from "@iconify/react";
 import CardBox from "@/app/components/shared/CardBox";
 import KpiCard from "@/app/components/shared/KpiCard";
-import { ECHO_STATUS_TONE } from "@/utils/echoLabels";
+import { LiveBadges, viewerFigure } from "./livestreamUi";
 
 const fmt = (n: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(n || 0);
 
@@ -14,7 +14,7 @@ const kpiCards = (k: ILivestreamOverview["kpis"]) => [
   { label: "Live now", value: k.live, icon: "solar:videocamera-record-linear", tone: "bg-lightsuccess text-success" },
   { label: "Scheduled", value: k.scheduled, icon: "solar:calendar-linear", tone: "bg-lightinfo text-info" },
   { label: "Ended", value: k.ended, icon: "solar:stop-circle-linear", tone: "bg-lightgray text-darklink dark:bg-dark" },
-  { label: "Viewers", value: k.total_viewers, icon: "solar:users-group-rounded-linear", tone: "bg-lightsecondary text-secondary" },
+  { label: "Viewers at end", value: k.total_viewers, icon: "solar:users-group-rounded-linear", tone: "bg-lightsecondary text-secondary" },
   { label: "Gifts", value: k.total_gifts, icon: "solar:gift-linear", tone: "bg-lightwarning text-warning" },
   { label: "Open reports", value: k.open_reports, icon: "solar:flag-2-linear", tone: "bg-lighterror text-error" },
   { label: "New (7d)", value: k.today, icon: "solar:add-circle-linear", tone: "bg-lightprimary text-primary" },
@@ -26,19 +26,25 @@ const Cover = ({ src }: { src?: string }) => (
   </div>
 );
 
-const StreamRow = ({ s }: { s: ILivestreams }) => (
-  <Link href={`/dashboards/livestreams/${s.uuid}`} className="flex items-center gap-3 py-2.5">
-    <Cover src={s.cover} />
-    <div className="min-w-0 flex-1">
-      <p className="text-sm font-medium truncate">{s.title || "Untitled stream"}</p>
-      <p className="text-xs text-darklink truncate">@{s.host?.username}</p>
-    </div>
-    <div className="text-right shrink-0">
-      <p className="text-sm font-semibold tabular-nums">{fmt(s.users)}</p>
-      <p className="text-[11px] text-darklink">viewers</p>
-    </div>
-  </Link>
-);
+const StreamRow = ({ s }: { s: ILivestreams }) => {
+  const v = viewerFigure(s);
+  return (
+    <Link href={`/dashboards/livestreams/${s.uuid}`} className="flex items-center gap-3 py-2.5">
+      <Cover src={s.cover} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium truncate">{s.title || "Untitled stream"}</p>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="text-xs text-darklink truncate">@{s.host?.username}</p>
+          <LiveBadges s={s} />
+        </div>
+      </div>
+      <div className="text-right shrink-0">
+        <p className="text-sm font-semibold tabular-nums">{v.value}</p>
+        <p className="text-[11px] text-darklink">{v.label}</p>
+      </div>
+    </Link>
+  );
+};
 
 const LivestreamOverviewContent = ({ data }: { data: ILivestreamOverview | null }) => {
   if (!data) {
@@ -63,13 +69,13 @@ const LivestreamOverviewContent = ({ data }: { data: ILivestreamOverview | null 
         <h5 className="card-title mb-3">Engagement across all streams</h5>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {[
-            { icon: "solar:users-group-rounded-linear", v: engagement.viewers, l: "Viewers", t: "bg-lightprimary text-primary" },
+            { icon: "solar:users-group-rounded-linear", v: engagement.viewers, l: "Viewers at end", t: "bg-lightprimary text-primary" },
             { icon: "solar:gift-linear", v: engagement.gifts, l: "Gifts", t: "bg-lightwarning text-warning" },
             { icon: "solar:heart-linear", v: engagement.likes, l: "Likes", t: "bg-lighterror text-error" },
             { icon: "solar:chat-round-linear", v: engagement.comments, l: "Comments", t: "bg-lightinfo text-info" },
             { icon: "solar:share-linear", v: engagement.shares, l: "Shares", t: "bg-lightsuccess text-success" },
             { icon: "solar:diamond-linear", v: engagement.diamonds, l: "Diamonds", t: "bg-lightsecondary text-secondary" },
-            { icon: "solar:wallet-money-linear", v: engagement.cowries, l: "Cowries", t: "bg-lightwarning text-warning" },
+            { icon: "solar:wallet-money-linear", v: engagement.cowries, l: "Cowries (host and co-hosts)", t: "bg-lightwarning text-warning" },
           ].map((s) => (
             <div key={s.l} className="rounded-xl border border-border dark:border-darkborder p-3">
               <span className={`size-8 rounded-lg grid place-items-center mb-2 ${s.t}`}>
@@ -88,6 +94,9 @@ const LivestreamOverviewContent = ({ data }: { data: ILivestreamOverview | null 
             <div className="flex items-center justify-between mb-3">
               <h5 className="card-title flex items-center gap-2">
                 <span className="size-2 rounded-full bg-success animate-pulse" /> Live now
+                {kpis.watching_now != null && (
+                  <span className="text-xs font-normal text-darklink">· {fmt(kpis.watching_now)} watching</span>
+                )}
               </h5>
               <Link href="/dashboards/livestreams/list?status=live" className="text-primary text-sm font-semibold">View all</Link>
             </div>

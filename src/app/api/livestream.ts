@@ -21,13 +21,14 @@ export const getLivestreamOverview = async () => {
 export const getLivestreams = async (
     page: number = 1,
     limit: number = 10,
-    filters: { status?: string; search?: string; category?: string } = {}
+    filters: { status?: string; search?: string; category?: string; scope?: string } = {}
 ) => {
     const token = await getToken();
     const q = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (filters.status) q.append('status', filters.status);
     if (filters.search) q.append('search', filters.search);
     if (filters.category) q.append('category', filters.category);
+    if (filters.scope) q.append('scope', filters.scope);
     return await apiGet<ILivestreamResponse>(`livestream?${q}`, token);
 };
 
@@ -41,11 +42,18 @@ export const getLivestreamStatusList = async () => {
     return await apiGet<ILivestreamStatusList[]>(`livestream/livestream-status-list`, token);
 };
 
-export const forceEndLivestream = async (streamId: string) => {
+// The reason goes to the staff log.
+export const forceEndLivestream = async (streamId: string, reason: string) => {
     const token = await getToken();
-    const r = await apiPost(`livestream/${streamId}/force-end`, {}, token);
+    const r = await apiPost(`livestream/${streamId}/force-end`, { reason }, token);
     if (r.status) await revalidateCurrentPath();
     return r;
+};
+
+export const getLivestreamGifts = async (streamId: string, page = 1, limit = 20) => {
+    const token = await getToken();
+    const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+    return await apiGet<ILivestreamGifts>(`livestream/${streamId}/gifts?${q}`, token);
 };
 
 // Category CRUD

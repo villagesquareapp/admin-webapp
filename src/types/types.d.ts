@@ -976,11 +976,59 @@ interface ILivestreams {
   comments_count: number;
   shares_count: number;
   duration: number;
+  // duration is seconds too; live_viewers is who is watching now (live only, null = unknown).
+  duration_seconds?: number;
+  live_viewers?: number | null;
+  hls_ready?: boolean;
+  trybe?: ILivestreamTrybe | null;
   created_at: string;
   host: IEchoHostLite | null;
   category: IEchoCategoryLite | null;
   report_count?: number;
   actions?: any;
+}
+
+interface ILivestreamTrybe {
+  uuid: string;
+  name: string | null;
+}
+
+interface ILivestreamPerson {
+  uuid: string;
+  name: string | null;
+  username: string | null;
+  profile_picture: string | null;
+}
+
+interface ILivestreamCohost {
+  user: ILivestreamPerson;
+  role: string;
+  status: string;
+  joined_at: string;
+  updated_at: string;
+}
+
+interface ILivestreamGiftTotals {
+  gifts: number;
+  coins: number;
+}
+
+interface ILivestreamGifts {
+  totals: ILivestreamGiftTotals & {
+    senders: number;
+    from_viewers: ILivestreamGiftTotals;
+    from_host: ILivestreamGiftTotals;
+  };
+  top_gifters: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean })[];
+  receivers: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean; from_host: ILivestreamGiftTotals })[];
+  gifts: IPaginatedResponse<{
+    id: number;
+    sender: ILivestreamPerson;
+    receiver: ILivestreamPerson;
+    from_host: boolean;
+    gift: { uuid: string; name: string | null; icon: string | null; value: number };
+    created_at: string;
+  }>;
 }
 
 interface ILivestreamStatusList {
@@ -998,6 +1046,7 @@ interface ILivestreamOverview {
     total_gifts: number;
     open_reports: number;
     today: number;
+    watching_now?: number | null;
   };
   by_status: Record<string, number>;
   by_category: { name: string; count: number }[];
@@ -1015,6 +1064,8 @@ interface ILivestreamDetail {
     status: EchoStatus;
     privacy: string;
     orientation: string;
+    hls_ready?: boolean;
+    trybe?: ILivestreamTrybe | null;
     category: IEchoCategoryLite | null;
     settings: {
       comments_enabled: boolean;
@@ -1028,10 +1079,12 @@ interface ILivestreamDetail {
       start_date: string;
       start_time: string;
       duration_minutes: number;
+      duration_seconds?: number;
       created_at: string;
     };
     metrics: {
       viewers: number;
+      live_viewers?: number | null;
       gifts: number;
       likes: number;
       diamonds: number;
@@ -1044,6 +1097,7 @@ interface ILivestreamDetail {
       open_report_count: number;
     };
     host: IEchoHostLite | null;
+    cohosts?: ILivestreamCohost[];
     reports: IPostDetailReport[];
     actions: { can_force_end: boolean };
   };
@@ -2768,6 +2822,7 @@ interface ILedgerTransaction {
   description: string;
   reversal_of: string | null;
   payment_provider: string | null;
+  metadata?: Record<string, unknown> | null;
   created_at: string;
   entries: ILedgerEntry[];
 }

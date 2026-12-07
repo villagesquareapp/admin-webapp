@@ -25,6 +25,7 @@ const ReasonModal = ({
   icon = "solar:danger-triangle-bold-duotone",
   placeholder = "Why? This goes in the staff log.",
   needsReason = true,
+  maxLength = 500,
   onClose,
   onConfirm,
 }: {
@@ -37,6 +38,7 @@ const ReasonModal = ({
   icon?: string;
   placeholder?: string;
   needsReason?: boolean;
+  maxLength?: number;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<boolean | void>;
 }) => {
@@ -77,12 +79,12 @@ const ReasonModal = ({
             <Textarea
               rows={3}
               value={reason}
-              maxLength={500}
+              maxLength={maxLength}
               placeholder={placeholder}
               onChange={(e) => setReason(e.target.value)}
               disabled={busy}
             />
-            <p className="text-right text-[11px] text-darklink mt-1">{reason.length}/500</p>
+            <p className="text-right text-[11px] text-darklink mt-1">{reason.length}/{maxLength}</p>
           </div>
         )}
         <div className="flex justify-center gap-3 mt-5">
