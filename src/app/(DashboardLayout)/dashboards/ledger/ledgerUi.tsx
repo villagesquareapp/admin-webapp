@@ -21,6 +21,13 @@ export const CATEGORY_LABEL: Record<string, string> = {
   cowry_debit: "Cowry debit",
   refund: "Refund",
   transfer: "Transfer",
+  trybe_revenue_share: "Trybe revenue share",
+  withdrawal_settlement: "Payout settled",
+  giveaway_hold: "Coins held for a giveaway",
+  giveaway_return: "Giveaway returned",
+  giveaway_won: "Giveaway won",
+  sponsor_fee: "Sponsor fee (10%)",
+  payout_reversal: "Payout reversed",
 };
 
 export const TYPE_LABEL: Record<string, string> = {
@@ -30,6 +37,7 @@ export const TYPE_LABEL: Record<string, string> = {
   reward: "Reward",
   reversal: "Reversal",
   migration: "Migration",
+  settlement: "Settlement",
 };
 
 export const ACCOUNT_LABEL: Record<string, string> = {
@@ -39,6 +47,9 @@ export const ACCOUNT_LABEL: Record<string, string> = {
   vs_coin_recharge_pool: "Coin recharge pool",
   rewards_pool: "Rewards pool",
   withdrawal_holding: "Payout holding",
+  opening_balance_equity: "Opening balances",
+  withdrawals_paid: "Payouts paid",
+  giveaway_holding: "Giveaway holding",
 };
 
 export const CURRENCY_UNIT: Record<string, string> = { vs_coin: "coins", cowry: "cowries" };

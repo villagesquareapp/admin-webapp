@@ -31,12 +31,30 @@ export const addGift = async (form: FormData): Promise<ApiResponse<IGifting>> =>
   });
 };
 
+// The price (finance.manage).
 export const editGift = async (
   giftId: string,
-  data: { name: string; value: number }
+  data: { name?: string; value?: number }
 ) => {
   const token = await getToken();
   return await apiPatch<ApiResponse>(`gifting/${giftId}/update`, data, token);
+};
+
+// Name and picture are catalog.manage.
+export const renameGift = async (giftId: string, name: string) => {
+  const token = await getToken();
+  return await apiPatch<ApiResponse>(`gifting/${giftId}/name`, { name }, token);
+};
+
+// A new picture gets a new URL, so the apps' caches don't keep the old one.
+export const replaceGiftIcon = async (giftId: string, form: FormData): Promise<ApiResponse<IGifting>> => {
+  const token = await getToken();
+  if (!token) return { status: false, message: "Your session has ended. Sign in again." };
+  const icon = form.get("icon");
+  if (!(icon instanceof File) || !icon.size) {
+    return { status: false, message: "Please select a picture" };
+  }
+  return await apiUploadFile<IGifting>(`gifting/${giftId}/icon`, icon, token);
 };
 
 export const disableGift = async (giftId: string) => {
