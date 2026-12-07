@@ -101,6 +101,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Overview", icon: "solar:widget-add-line-duotone", id: uniqueId(), url: "/dashboards/livestreams" },
               { name: "All Livestreams", icon: "solar:play-stream-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/list" },
               { name: "Categories", icon: "solar:library-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/categories" },
+              { name: "Settings", permission: "settings.view", icon: "solar:settings-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/settings" },
             ],
           },
           {

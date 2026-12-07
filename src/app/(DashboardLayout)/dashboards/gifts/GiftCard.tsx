@@ -9,9 +9,11 @@ import { HiOutlineDotsVertical } from "react-icons/hi";
 import { FaPlus } from "react-icons/fa";
 import CardBox from "@/app/components/shared/CardBox";
 import KpiCard from "@/app/components/shared/KpiCard";
-import { getGiftingOverview } from "@/app/api/gift";
+import { toast } from "sonner";
+import { getGiftingOverview, reorderGifts } from "@/app/api/gift";
+import ReorderModal from "@/app/components/shared/ReorderModal";
 import AdminAddGift from "./AdminAddGift";
-import EditGiftModal from "./EditGiftModal";
+import EditGiftModal, { GiftLive } from "./EditGiftModal";
 import ChangeGiftStatus from "./ChangeGiftStatus";
 import ReplaceGiftPicture from "./ReplaceGiftPicture";
 import { usePermissions } from "@/utils/permissions";
@@ -48,10 +50,19 @@ const toGift = (g: IGiftStat): IGifting => ({
   status: g.status, created_at: g.created_at, updated_at: g.updated_at || g.created_at, deleted_at: null,
 });
 
+const SECTION_LABEL: Record<string, string> = { popular: "Popular", big: "Big" };
+const liveOf = (g: IGiftStat): GiftLive => ({
+  sections: g.sections ?? [],
+  blast_key: g.blast_key ?? null,
+  sound_key: g.sound_key ?? null,
+});
+
 const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
   const [data, setData] = useState<IGiftOverview>(overview);
   const [isOpen, setIsOpen] = useState(false);
   const [editingGift, setEditingGift] = useState<IGifting | null>(null);
+  const [editingLive, setEditingLive] = useState<GiftLive | undefined>(undefined);
+  const [ordering, setOrdering] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [statusGift, setStatusGift] = useState<IGifting | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -69,6 +80,18 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
 
   const { totals, gifts, top_gifts } = data;
   const maxSent = Math.max(1, ...gifts.map((g) => g.sent_count));
+
+  const orderItems = useMemo(
+    () =>
+      gifts.map((g) => ({
+        id: g.uuid,
+        label: g.name,
+        sub: `${fmt(Number(g.value))} coins${g.status ? "" : " · disabled"}`,
+        image: isUrl(g.icon) ? g.icon : null,
+        muted: !g.status,
+      })),
+    [gifts],
+  );
 
   const shown = useMemo(
     () => gifts.filter((g) => (filter === "all" ? true : filter === "active" ? g.status : !g.status)),
@@ -90,9 +113,16 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
           <h4 className="text-lg font-bold">Gifts</h4>
           <p className="text-sm text-darklink">Catalog & send analytics</p>
         </div>
-        <Button color="primary" size="sm" className="h-10" onClick={() => setIsOpen(true)}>
-          <FaPlus size={13} className="mr-2" /> Add gift
-        </Button>
+        <div className="flex items-center gap-2">
+          {canCatalog && (
+            <Button color="light" size="sm" className="h-10" onClick={() => setOrdering(true)}>
+              <Icon icon="solar:sort-vertical-linear" height={16} className="mr-1.5" /> Order
+            </Button>
+          )}
+          <Button color="primary" size="sm" className="h-10" onClick={() => setIsOpen(true)}>
+            <FaPlus size={13} className="mr-2" /> Add gift
+          </Button>
+        </div>
       </div>
 
       {/* KPIs */}
@@ -145,7 +175,7 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
                   <button className="size-7 grid place-items-center rounded-full bg-white/90 dark:bg-dark/90 shadow"><HiOutlineDotsVertical size={15} /></button>
                 )}>
                   {canEdit && (
-                    <DropdownItem disabled={!g.status} onClick={() => { setEditingGift(toGift(g)); setEditModalOpen(true); }}>Edit</DropdownItem>
+                    <DropdownItem disabled={!g.status} onClick={() => { setEditingGift(toGift(g)); setEditingLive(liveOf(g)); setEditModalOpen(true); }}>Edit</DropdownItem>
                   )}
                   {canCatalog && <DropdownItem onClick={() => setPictureGift(toGift(g))}>Replace picture</DropdownItem>}
                   <DropdownItem onClick={() => { setStatusGift(toGift(g)); setStatusModalOpen(true); }}>{g.status ? "Disable" : "Enable"}</DropdownItem>
@@ -157,6 +187,23 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
                 </div>
                 <p className="text-sm font-semibold mt-3 truncate max-w-full">{g.name}</p>
                 <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full mt-1 ${tier.chip}`}>{tier.label}</span>
+                {(!!g.sections?.length || g.is_new) && (
+                  <div className="flex flex-wrap justify-center gap-1 mt-1.5">
+                    {g.sections?.map((sec) => (
+                      <span key={sec} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightinfo text-info">{SECTION_LABEL[sec] ?? sec}</span>
+                    ))}
+                    {g.is_new && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightsuccess text-success" title="Added in the last 30 days, so the apps show it under New">
+                        New
+                      </span>
+                    )}
+                  </div>
+                )}
+                {(g.blast_key || g.sound_key) && (
+                  <p className="text-[10px] text-darklink mt-1 truncate max-w-full" title="Blast and sound in lives">
+                    {[g.blast_key && `Blast: ${g.blast_key}`, g.sound_key && `Sound: ${g.sound_key}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
               <div className="px-3 pb-3 flex flex-col gap-2">
                 <div className="flex items-center justify-center gap-1 text-sm font-bold">
@@ -176,8 +223,25 @@ const GiftCard = ({ overview }: { overview: IGiftOverview }) => {
 
       {isOpen && <AdminAddGift isOpen={isOpen} onClose={() => setIsOpen(false)} onGiftAdded={refresh} />}
       {editModalOpen && editingGift && (
-        <EditGiftModal isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingGift(null); }} gift={editingGift} onGiftUpdated={refresh} />
+        <EditGiftModal isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingGift(null); }} gift={editingGift} live={editingLive} onGiftUpdated={refresh} />
       )}
+      <ReorderModal
+        open={ordering}
+        title="Gift order"
+        hint="The order of the gift panel in lives, first to last. Disabled gifts keep their place for when they come back."
+        items={orderItems}
+        onClose={() => setOrdering(false)}
+        onSave={async (ids) => {
+          const res = await reorderGifts(ids);
+          if (!res?.status) {
+            toast.error(res?.message || "The order wasn't saved");
+            return false;
+          }
+          toast.success("Gift order saved");
+          await refresh();
+          return true;
+        }}
+      />
       <ReplaceGiftPicture gift={pictureGift} onClose={() => setPictureGift(null)} onDone={refresh} />
       {statusModalOpen && (
         <ChangeGiftStatus isOpen={statusModalOpen} onClose={() => setStatusModalOpen(false)} gift={statusGift} refreshGifts={refresh} />

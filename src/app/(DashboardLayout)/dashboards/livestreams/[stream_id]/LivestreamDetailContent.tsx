@@ -15,8 +15,9 @@ import { ECHO_STATUS_TONE, formatDuration } from "@/utils/echoLabels";
 import { REPORT_STATUS_TONE } from "@/utils/moderationLabels";
 import { executeModeration } from "@/app/api/moderation";
 import { PersonCell } from "../../meetings/meetingsUi";
-import { EndLiveModal, formatLiveDuration, LiveBadges } from "../livestreamUi";
+import { ClearTextModal, EndLiveModal, formatLiveDuration, LiveBadges, PLACEMENT, PlacementModal } from "../livestreamUi";
 import LivestreamGifts from "./LivestreamGifts";
+import { EndedFacts, LivePanel } from "./LivePanel";
 import { LIVE_TABS, LiveTab } from "./liveTabs";
 
 type Detail = ILivestreamDetail["stream_details"];
@@ -69,6 +70,8 @@ const LivestreamDetailContent = ({
   const [hostModal, setHostModal] = useState(false);
   const [ending, setEnding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<LiveListOverride | "clear" | null>(null);
+  const [clearing, setClearing] = useState<"title" | "goal_title" | null>(null);
 
   if (!detail) {
     return (
@@ -89,6 +92,10 @@ const LivestreamDetailContent = ({
   // Older Admin APIs sent seconds under duration_minutes.
   const seconds = detail.timing.duration_seconds ?? detail.timing.duration_minutes;
   const cohosts = detail.cohosts ?? [];
+  const onStage = 1 + cohosts.filter((c) => c.status === "active" && c.role !== "host").length;
+  const placement = detail.list_override ? PLACEMENT[detail.list_override] : null;
+  const ended = detail.status === "ended" || detail.status === "saved";
+  const listed = detail.status === "live" || detail.status === "scheduled";
 
   // Switches in the browser only; the URL keeps the tab for reloads and links.
   const changeTab = (index: number) => {
@@ -179,6 +186,9 @@ const LivestreamDetailContent = ({
 
             {/* right */}
             <div className="col-span-12 lg:col-span-6 flex flex-col gap-5">
+              {detail.live && <LivePanel live={detail.live} onStage={onStage} title={detail.title} onClear={setClearing} />}
+              {ended && <EndedFacts endReason={detail.end_reason} audience={detail.audience} />}
+
               <CardBox>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -200,6 +210,37 @@ const LivestreamDetailContent = ({
                 </div>
               </CardBox>
 
+              {(detail.actions.can_change_placement || placement) && (
+                <CardBox>
+                  <div className="flex items-center justify-between gap-2">
+                    <h5 className="card-title">List placement</h5>
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${placement ? placement.tone : "bg-lightgray text-darklink dark:bg-dark"}`}>
+                      {placement ? placement.label : "Normal"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-darklink">
+                    {placement
+                      ? `${placement.text}${detail.list_override_reason ? ` Reason: “${detail.list_override_reason}”` : ""}`
+                      : "Where it shows in the live list and search is up to the app's ranking."}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {listed &&
+                      (Object.keys(PLACEMENT) as LiveListOverride[])
+                        .filter((o) => o !== detail.list_override)
+                        .map((o) => (
+                          <button key={o} onClick={() => setPlacing(o)} className={`text-xs font-semibold px-3 py-1.5 rounded-md inline-flex items-center gap-1 ${PLACEMENT[o].tone}`}>
+                            <Icon icon={PLACEMENT[o].icon} height={14} /> {PLACEMENT[o].action}
+                          </button>
+                        ))}
+                    {placement && (
+                      <button onClick={() => setPlacing("clear")} className="text-xs font-semibold px-3 py-1.5 rounded-md bg-lightsuccess text-success">
+                        Clear placement
+                      </button>
+                    )}
+                  </div>
+                </CardBox>
+              )}
+
               <CardBox>
                 <h5 className="card-title mb-3">Stream metrics</h5>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -208,7 +249,12 @@ const LivestreamDetailContent = ({
                   <Tile icon="solar:wallet-money-linear" label="Cowries earned" value={fmt(m.cowries_earned)} hint="Host and co-hosts" />
                   <Tile icon="solar:clock-circle-linear" label="Avg watch" value={formatDuration(m.avg_watch_time_seconds)} />
                   <Tile icon="solar:user-plus-linear" label="New followers" value={fmt(m.new_followers)} />
-                  <Tile icon="solar:hand-shake-linear" label="Category" value={detail.category?.name} />
+                  <Tile
+                    icon="solar:hand-shake-linear"
+                    label="Category"
+                    value={detail.category?.name}
+                    hint={detail.category?.is_active === false ? "Switched off for new lives" : undefined}
+                  />
                   <Tile icon="solar:flag-2-linear" label="Reports" value={`${m.report_count} (${m.open_report_count} open)`} />
                   <Tile icon="solar:calendar-linear" label="Created" value={formatDate(detail.timing.created_at)} />
                 </div>
@@ -290,6 +336,21 @@ const LivestreamDetailContent = ({
         title={detail.title}
         open={ending}
         onClose={() => setEnding(false)}
+        onDone={() => router.refresh()}
+      />
+
+      <PlacementModal
+        streamId={streamId}
+        title={detail.title}
+        action={placing}
+        onClose={() => setPlacing(null)}
+        onDone={() => router.refresh()}
+      />
+      <ClearTextModal
+        streamId={streamId}
+        field={clearing}
+        current={clearing === "goal_title" ? detail.live?.goal?.title : detail.title}
+        onClose={() => setClearing(null)}
         onDone={() => router.refresh()}
       />
 

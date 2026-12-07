@@ -21,7 +21,7 @@ export const getLivestreamOverview = async () => {
 export const getLivestreams = async (
     page: number = 1,
     limit: number = 10,
-    filters: { status?: string; search?: string; category?: string; scope?: string } = {}
+    filters: { status?: string; search?: string; category?: string; scope?: string; override?: string } = {}
 ) => {
     const token = await getToken();
     const q = new URLSearchParams({ page: String(page), limit: String(limit) });
@@ -29,6 +29,7 @@ export const getLivestreams = async (
     if (filters.search) q.append('search', filters.search);
     if (filters.category) q.append('category', filters.category);
     if (filters.scope) q.append('scope', filters.scope);
+    if (filters.override) q.append('override', filters.override);
     return await apiGet<ILivestreamResponse>(`livestream?${q}`, token);
 };
 
@@ -48,6 +49,31 @@ export const forceEndLivestream = async (streamId: string, reason: string) => {
     const r = await apiPost(`livestream/${streamId}/force-end`, { reason }, token);
     if (r.status) await revalidateCurrentPath();
     return r;
+};
+
+// Pin, push down, hide from list and search, or (null) clear. The reason goes to the staff log.
+export const setLiveListOverride = async (streamId: string, override: LiveListOverride | null, reason: string) => {
+    const token = await getToken();
+    const r = await apiPost(`livestream/${streamId}/list-override`, { override, reason }, token);
+    if (r.status) await revalidateCurrentPath();
+    return r;
+};
+
+export const clearLiveText = async (streamId: string, field: "title" | "goal_title", reason: string) => {
+    const token = await getToken();
+    const r = await apiPost(`livestream/${streamId}/clear`, { field, reason }, token);
+    if (r.status) await revalidateCurrentPath();
+    return r;
+};
+
+export const getLivestreamSettings = async () => {
+    const token = await getToken();
+    return await apiGet<ILivestreamSettings>(`app-settings/livestream`, token);
+};
+
+export const saveLivestreamSetting = async (name: string, value: unknown) => {
+    const token = await getToken();
+    return await apiPatch<ILivestreamSetting>(`app-settings/livestream/${encodeURIComponent(name)}`, { value }, token);
 };
 
 export const getLivestreamGifts = async (streamId: string, page = 1, limit = 20) => {
@@ -109,6 +135,23 @@ export const updateLivestreamCategory = async (categoryId: number, data: { name?
     if (response.status) {
         await revalidateCurrentPath();
     }
+    return response;
+};
+
+export const setLivestreamCategoryActive = async (categoryId: number, isActive: boolean) => {
+    const token = await getToken();
+    if (!token) throw new Error("No token found");
+    const response = await apiPut(`livestream/categories/${categoryId}`, { is_active: isActive }, token);
+    if (response.status) await revalidateCurrentPath();
+    return response;
+};
+
+// The scope's categories, first to last.
+export const reorderLivestreamCategories = async (ids: number[]) => {
+    const token = await getToken();
+    if (!token) throw new Error("No token found");
+    const response = await apiPut(`livestream/categories/order`, { ids }, token);
+    if (response.status) await revalidateCurrentPath();
     return response;
 };
 

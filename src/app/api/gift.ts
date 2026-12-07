@@ -1,6 +1,6 @@
 "use server";
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiUploadFile } from "@/lib/api";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUploadFile } from "@/lib/api";
 import { getToken } from "@/lib/getToken";
 import { revalidateCurrentPath } from "@/lib/revalidate";
 
@@ -67,4 +67,20 @@ export const enableGift = async (giftId: string) => {
   const token = await getToken();
   if (!token) throw new Error("No token found");
   return await apiDelete(`gifting/${giftId}/enable`, token);
+};
+
+// Sections, blast and sound for the live gift panel (catalog.manage).
+export const setGiftLiveOptions = async (
+  giftId: string,
+  data: { sections?: GiftSection[]; blast_key?: string | null; sound_key?: string | null }
+) => {
+  const token = await getToken();
+  return await apiPatch<IGifting>(`gifting/${giftId}/live`, data, token);
+};
+
+// Every gift, first to last.
+export const reorderGifts = async (ids: string[]) => {
+  const token = await getToken();
+  if (!token) return { status: false, message: "Your session has ended. Sign in again." };
+  return await apiPut<{ count: number }>(`gifting/order`, { ids }, token);
 };
