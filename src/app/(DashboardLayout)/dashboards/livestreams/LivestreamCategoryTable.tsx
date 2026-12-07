@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ToggleSwitch } from "flowbite-react";
 import { createColumnHelper } from "@/utils/table";
 import { Icon } from "@iconify/react";
 import { Button } from "@/app/components/shared/Button";
@@ -15,15 +16,55 @@ import {
   addLivestreamCategory,
   updateLivestreamCategory,
   deleteLivestreamCategory,
+  reorderLivestreamCategories,
+  setLivestreamCategoryActive,
 } from "@/app/api/livestream";
+import { usePermissions } from "@/utils/permissions";
 
 const LivestreamCategoryTable = ({ categories, scope }: { categories: ILivestreamCategory[]; scope: CategoryScope }) => {
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
   const [editCat, setEditCat] = useState<ILivestreamCategory | null>(null);
   const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState(categories);
+  const [moving, setMoving] = useState(false);
+  const { can } = usePermissions();
+  const canManage = can("catalog.manage");
+
+  useEffect(() => setRows(categories), [categories]);
 
   const afterWrite = () => router.refresh();
+
+  // Order is saved for this list (General or one Trybe type) as shown.
+  const move = async (index: number, by: -1 | 1) => {
+    const next = [...rows];
+    const [item] = next.splice(index, 1);
+    next.splice(index + by, 0, item);
+    setRows(next);
+    setMoving(true);
+    try {
+      const res = await reorderLivestreamCategories(next.map((c) => c.id));
+      if (res?.status) afterWrite();
+      else {
+        toast.error(res?.message || "The order wasn't saved");
+        setRows(rows);
+      }
+    } finally {
+      setMoving(false);
+    }
+  };
+
+  const toggle = async (cat: ILivestreamCategory, on: boolean) => {
+    setRows((r) => r.map((c) => (c.id === cat.id ? { ...c, is_active: on } : c)));
+    const res = await setLivestreamCategoryActive(cat.id, on);
+    if (res?.status) {
+      toast.success(on ? `${cat.name} is on` : `${cat.name} is off for new lives`);
+      afterWrite();
+    } else {
+      toast.error(res?.message || "Not changed");
+      setRows((r) => r.map((c) => (c.id === cat.id ? { ...c, is_active: cat.is_active } : c)));
+    }
+  };
 
   const handleAdd = async (data: { name: string; description: string; icon: string }) => {
     setLoading(true);
@@ -53,6 +94,34 @@ const LivestreamCategoryTable = ({ categories, scope }: { categories: ILivestrea
 
   const col = createColumnHelper<ILivestreamCategory>();
   const columns = [
+    col.display({
+      id: "order",
+      header: () => <span>Order</span>,
+      cell: (info) => {
+        const i = info.row.index;
+        return (
+          <div className="flex items-center gap-0.5">
+            <span className="text-xs text-darklink tabular-nums w-5">{i + 1}</span>
+            <button
+              onClick={() => move(i, -1)}
+              disabled={!canManage || moving || i === 0}
+              className="p-1 rounded hover:bg-lightprimary hover:text-primary text-darklink disabled:opacity-30 disabled:pointer-events-none"
+              title="Move up"
+            >
+              <Icon icon="solar:alt-arrow-up-linear" height={16} />
+            </button>
+            <button
+              onClick={() => move(i, 1)}
+              disabled={!canManage || moving || i === rows.length - 1}
+              className="p-1 rounded hover:bg-lightprimary hover:text-primary text-darklink disabled:opacity-30 disabled:pointer-events-none"
+              title="Move down"
+            >
+              <Icon icon="solar:alt-arrow-down-linear" height={16} />
+            </button>
+          </div>
+        );
+      },
+    }),
     col.accessor("name", {
       header: () => <span>Category</span>,
       cell: (info) => (
@@ -67,6 +136,17 @@ const LivestreamCategoryTable = ({ categories, scope }: { categories: ILivestrea
     col.accessor("description", {
       header: () => <span>Description</span>,
       cell: (info) => <span className="text-sm text-darklink line-clamp-1 max-w-[280px]">{info.getValue() || "—"}</span>,
+    }),
+    col.accessor("is_active", {
+      header: () => <span title="Off: not offered when going live. Lives already in it keep it.">On</span>,
+      cell: (info) => (
+        <ToggleSwitch
+          checked={info.getValue() !== false}
+          disabled={!canManage}
+          onChange={(on) => toggle(info.row.original, on)}
+          label=""
+        />
+      ),
     }),
     col.accessor("streams_count", {
       header: () => <span>Streams</span>,
@@ -95,11 +175,11 @@ const LivestreamCategoryTable = ({ categories, scope }: { categories: ILivestrea
   return (
     <div className="col-span-12">
       <ReusableTable
-        tableData={Array.isArray(categories) ? categories : []}
+        tableData={Array.isArray(rows) ? rows : []}
         columns={columns}
         totalPages={1}
         currentPage={1}
-        pageSize={categories.length || 1}
+        pageSize={rows.length || 1}
         dense
         tableTitle={`Livestream Categories · ${scope.label}`}
         backTo="/dashboards/livestreams"
@@ -109,6 +189,9 @@ const LivestreamCategoryTable = ({ categories, scope }: { categories: ILivestrea
           </Button>
         }
       />
+      <p className="text-xs text-darklink mt-2 px-1">
+        The app lists categories in this order. One that's off isn't offered when going live; lives already in it keep it.
+      </p>
 
       <CategoryFormModal
         isOpen={addOpen}

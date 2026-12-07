@@ -377,6 +377,9 @@ interface ILivestreamCategory {
   status?: boolean;
   streams_count?: number;
   trybe_type?: { uuid: string; name: string } | null;
+  // Order in the app, lowest first; off = not offered when going live.
+  position?: number;
+  is_active?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -976,11 +979,87 @@ interface ILivestreams {
   comments_count: number;
   shares_count: number;
   duration: number;
+  // duration is seconds too; live_viewers is who is watching now (live only, null = unknown).
+  duration_seconds?: number;
+  live_viewers?: number | null;
+  hls_ready?: boolean;
+  trybe?: ILivestreamTrybe | null;
+  list_override?: LiveListOverride | null;
+  list_override_reason?: string | null;
+  end_reason?: string | null;
+  unique_viewers?: number;
+  peak_viewers?: number;
   created_at: string;
   host: IEchoHostLite | null;
   category: IEchoCategoryLite | null;
   report_count?: number;
   actions?: any;
+}
+
+// Staff placement in the live list: pinned to the top, pushed down, or hidden from list and search.
+type LiveListOverride = "pin" | "down" | "hide";
+type LiveState = "running" | "held" | "paused";
+
+interface ILivePanel {
+  state: LiveState;
+  watching_now: number | null;
+  peak_viewers: number | null;
+  held_until: string | null;
+  held_seconds_left: number | null;
+  paused_at: string | null;
+  ends_at: string | null;
+  seconds_left: number | null;
+  goal: {
+    title: string | null;
+    target: number;
+    progress: number;
+    // false: Redis had no count, so this is the last saved figure.
+    progress_live: boolean;
+    gift: { uuid: string; name: string; icon: string } | null;
+  } | null;
+}
+
+interface ILivestreamTrybe {
+  uuid: string;
+  name: string | null;
+}
+
+interface ILivestreamPerson {
+  uuid: string;
+  name: string | null;
+  username: string | null;
+  profile_picture: string | null;
+}
+
+interface ILivestreamCohost {
+  user: ILivestreamPerson;
+  role: string;
+  status: string;
+  joined_at: string;
+  updated_at: string;
+}
+
+interface ILivestreamGiftTotals {
+  gifts: number;
+  coins: number;
+}
+
+interface ILivestreamGifts {
+  totals: ILivestreamGiftTotals & {
+    senders: number;
+    from_viewers: ILivestreamGiftTotals;
+    from_host: ILivestreamGiftTotals;
+  };
+  top_gifters: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean })[];
+  receivers: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean; from_host: ILivestreamGiftTotals })[];
+  gifts: IPaginatedResponse<{
+    id: number;
+    sender: ILivestreamPerson;
+    receiver: ILivestreamPerson;
+    from_host: boolean;
+    gift: { uuid: string; name: string | null; icon: string | null; value: number };
+    created_at: string;
+  }>;
 }
 
 interface ILivestreamStatusList {
@@ -998,6 +1077,7 @@ interface ILivestreamOverview {
     total_gifts: number;
     open_reports: number;
     today: number;
+    watching_now?: number | null;
   };
   by_status: Record<string, number>;
   by_category: { name: string; count: number }[];
@@ -1015,7 +1095,15 @@ interface ILivestreamDetail {
     status: EchoStatus;
     privacy: string;
     orientation: string;
-    category: IEchoCategoryLite | null;
+    hls_ready?: boolean;
+    trybe?: ILivestreamTrybe | null;
+    category: (IEchoCategoryLite & { is_active?: boolean }) | null;
+    list_override?: LiveListOverride | null;
+    list_override_reason?: string | null;
+    end_reason?: string | null;
+    audience?: { unique_viewers: number; peak_viewers: number };
+    // Only while the live runs.
+    live?: ILivePanel | null;
     settings: {
       comments_enabled: boolean;
       questions_enabled: boolean;
@@ -1028,10 +1116,12 @@ interface ILivestreamDetail {
       start_date: string;
       start_time: string;
       duration_minutes: number;
+      duration_seconds?: number;
       created_at: string;
     };
     metrics: {
       viewers: number;
+      live_viewers?: number | null;
       gifts: number;
       likes: number;
       diamonds: number;
@@ -1044,8 +1134,29 @@ interface ILivestreamDetail {
       open_report_count: number;
     };
     host: IEchoHostLite | null;
+    cohosts?: ILivestreamCohost[];
     reports: IPostDetailReport[];
-    actions: { can_force_end: boolean };
+    actions: { can_force_end: boolean; can_change_placement?: boolean };
+  };
+}
+
+interface ILivestreamSetting {
+  name: string;
+  value: unknown;
+  saved: boolean;
+  updated_at: string | null;
+  super_admin_only: boolean;
+  can_edit: boolean;
+}
+
+interface ILivestreamSettings {
+  settings: ILivestreamSetting[];
+  exempt_users: ILivestreamPerson[];
+  fixed_timers: {
+    host_hold_seconds: number;
+    seat_hold_seconds: number;
+    pause_seconds: number;
+    joining_seconds: number;
   };
 }
 
@@ -1390,12 +1501,20 @@ interface IGiftStat {
   icon: string;
   value: number | string;
   status: boolean;
+  // The live gift panel: order, staff sections, effects; is_new = added in the last 30 days.
+  position?: number;
+  sections?: GiftSection[];
+  blast_key?: string | null;
+  sound_key?: string | null;
+  is_new?: boolean;
   created_at: string;
   updated_at?: string;
   sent_count: number;
   value_sent: number;
   share: number;
 }
+
+type GiftSection = "popular" | "big";
 
 interface IGiftOverview {
   totals: {
@@ -1418,6 +1537,7 @@ interface ICoinStat {
   in_app_purchase_id: string;
   tag: string | null;
   description: string | null;
+  position?: number;
   status: boolean;
   created_at: string;
   updated_at?: string;
@@ -2292,6 +2412,8 @@ interface IPushNotifications {
   status: PushStatus | string;
   audience?: PushAudience | "segment";
   image_url?: string | null;
+  // What tapping it opens; keys arrive snake_cased (livestream_id, livestream_room_id).
+  data?: Record<string, string> | null;
   scheduled_at?: string | null;
   sent_at?: string | null;
   recipients_count?: number | null;
@@ -2330,6 +2452,18 @@ interface IPushSendPayload {
   user_ids?: string[];
   image_url?: string;
   scheduled_at?: string;
+  // Tapping the push opens this running live.
+  livestream_id?: string;
+}
+
+interface IPushLive {
+  uuid: string;
+  title: string | null;
+  privacy: string;
+  hls_ready: boolean;
+  in_trybe: boolean;
+  created_at: string;
+  host: ILivestreamPerson | null;
 }
 
 interface IVerificationRequestedResponse extends IPaginatedResponse<IVerificationRequested> {}
@@ -2768,6 +2902,7 @@ interface ILedgerTransaction {
   description: string;
   reversal_of: string | null;
   payment_provider: string | null;
+  metadata?: Record<string, unknown> | null;
   created_at: string;
   entries: ILedgerEntry[];
 }

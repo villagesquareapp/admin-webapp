@@ -47,6 +47,19 @@ const LABELS: Record<string, string> = {
   delete_setting: "Deleted a setting",
   create_staff_account: "Added a staff member",
   change_staff_account: "Changed a staff member",
+  pin_live: "Pinned a live to the top",
+  push_down_live: "Pushed a live down",
+  hide_live: "Hid a live from list and search",
+  clear_live_placement: "Cleared a live's list placement",
+  clear_live_title: "Cleared a live's title",
+  clear_live_goal_text: "Cleared a live's goal text",
+  reorder_live_categories: "Reordered live categories",
+  switch_on_live_category: "Switched a live category on",
+  switch_off_live_category: "Switched a live category off",
+  set_gift_live_options: "Changed a gift's sections, blast or sound",
+  reorder_gifts: "Reordered gifts",
+  reorder_coin_packs: "Reordered coin packs",
+  transfer_cowry: "Made a Cowry transfer",
 };
 
 // error = destructive, warning = limiting, success = restorative, info = other
@@ -80,6 +93,13 @@ const TONE_KIND: Record<string, "error" | "warning" | "success" | "info"> = {
   hide_trending: "warning",
   unhide_trending: "success",
   remove_notification: "warning",
+  hide_live: "warning",
+  push_down_live: "warning",
+  clear_live_title: "warning",
+  clear_live_goal_text: "warning",
+  switch_off_live_category: "warning",
+  clear_live_placement: "success",
+  switch_on_live_category: "success",
 };
 
 const TONE_CLASS: Record<string, string> = {
