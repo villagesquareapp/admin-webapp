@@ -205,6 +205,8 @@ interface ILivePlayAward {
 
 interface ILivePlayPayoutsPage extends IPaginatedResponse<ILivePlayAward> {
   user: ILivestreamPerson | null;
+  // Set when the list covers only the last this-many days.
+  window_days: number | null;
 }
 
 interface ILivePlayHold {

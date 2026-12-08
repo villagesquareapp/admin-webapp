@@ -17,7 +17,6 @@ const Wrapper = async ({ params }: { params: Params }) => {
       message={res?.message}
       page={page}
       limit={limit}
-      filtered={Object.values(filters).some(Boolean)}
     />
   );
 };

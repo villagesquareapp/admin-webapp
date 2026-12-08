@@ -24,13 +24,11 @@ const PayoutsTable = ({
   message,
   page,
   limit,
-  filtered,
 }: {
   data: ILivePlayPayoutsPage | null;
   message?: string;
   page: number;
   limit: number;
-  filtered: boolean;
 }) => {
   const { can } = usePermissions();
   const [reversing, setReversing] = useState<ILivePlayAward | null>(null);
@@ -141,7 +139,11 @@ const PayoutsTable = ({
         dense
         compactTitle
         tableTitle={
-          data.user ? `Payouts won or paid by ${handle(data.user)}` : filtered ? "Payouts" : "Payouts, last 30 days"
+          data.user
+            ? `Payouts won or paid by ${handle(data.user)}`
+            : data.window_days
+              ? `Payouts, last ${data.window_days} days`
+              : "Payouts"
         }
         filterDropdowns={[
           { label: "Status", key: "status", options: STATUS },
