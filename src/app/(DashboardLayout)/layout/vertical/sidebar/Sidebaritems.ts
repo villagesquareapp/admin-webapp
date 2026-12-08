@@ -219,6 +219,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Ledger", icon: "solar:book-2-line-duotone", id: uniqueId(), url: "/dashboards/ledger" },
               { name: "Giveaway Holds", icon: "solar:lock-keyhole-line-duotone", id: uniqueId(), url: "/dashboards/live-money/holds" },
               { name: "Game Payouts", icon: "solar:cup-star-line-duotone", id: uniqueId(), url: "/dashboards/live-money/payouts" },
+              { name: "Daily Limits", icon: "solar:speedometer-middle-line-duotone", id: uniqueId(), url: "/dashboards/live-money/limits" },
             ],
           },
           {

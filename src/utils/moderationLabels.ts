@@ -62,6 +62,9 @@ const LABELS: Record<string, string> = {
   transfer_cowry: "Made a Cowry transfer",
   return_live_hold: "Returned a giveaway hold",
   reverse_live_payout: "Reversed a game payout",
+  set_live_limit: "Set an account's daily Coin limit",
+  change_live_limit: "Changed an account's daily Coin limit",
+  remove_live_limit: "Removed an account's daily Coin limit",
 };
 
 // error = destructive, warning = limiting, success = restorative, info = other
@@ -104,6 +107,7 @@ const TONE_KIND: Record<string, "error" | "warning" | "success" | "info"> = {
   switch_on_live_category: "success",
   return_live_hold: "warning",
   reverse_live_payout: "error",
+  remove_live_limit: "success",
 };
 
 const TONE_CLASS: Record<string, string> = {
