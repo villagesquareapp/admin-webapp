@@ -61,6 +61,7 @@ const LABELS: Record<string, string> = {
   reorder_coin_packs: "Reordered coin packs",
   transfer_cowry: "Made a Cowry transfer",
   return_live_hold: "Returned a giveaway hold",
+  reverse_live_payout: "Reversed a game payout",
 };
 
 // error = destructive, warning = limiting, success = restorative, info = other
@@ -102,6 +103,7 @@ const TONE_KIND: Record<string, "error" | "warning" | "success" | "info"> = {
   clear_live_placement: "success",
   switch_on_live_category: "success",
   return_live_hold: "warning",
+  reverse_live_payout: "error",
 };
 
 const TONE_CLASS: Record<string, string> = {
