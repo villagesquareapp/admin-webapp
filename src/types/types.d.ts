@@ -2552,6 +2552,8 @@ interface IPushLive {
   privacy: string;
   hls_ready: boolean;
   in_trybe: boolean;
+  // Most watched first; null when the count is unknown.
+  watching_now: number | null;
   created_at: string;
   host: ILivestreamPerson | null;
 }

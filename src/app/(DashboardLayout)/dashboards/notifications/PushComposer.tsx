@@ -359,7 +359,10 @@ const PushComposer = ({
                                   )}
                                   <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-medium truncate">{l.title || "Untitled live"}</span>
-                                    <span className="block text-xs text-darklink truncate">@{l.host?.username}</span>
+                                    <span className="block text-xs text-darklink truncate">
+                                      @{l.host?.username}
+                                      {l.watching_now != null && ` · ${l.watching_now.toLocaleString("en")} watching`}
+                                    </span>
                                   </span>
                                   <span className="flex gap-1 shrink-0">
                                     {l.in_trybe && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightsecondary text-secondary">Trybe</span>}
