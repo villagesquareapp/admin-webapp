@@ -66,6 +66,35 @@ export const clearLiveText = async (streamId: string, field: "title" | "goal_tit
     return r;
 };
 
+// Someone in this live: their seat, an active removal, and whether they are watching.
+export const findLivePerson = async (streamId: string, user: string) => {
+    const token = await getToken();
+    return await apiGet<ILivePersonLookup>(`livestream/${streamId}/people/find?${new URLSearchParams({ user })}`, token);
+};
+
+// Off the stage, but still watching.
+export const removeFromStage = async (streamId: string, userId: string, reason: string) => {
+    const token = await getToken();
+    const r = await apiPost<{ removed: boolean }>(`livestream/${streamId}/stage/${userId}/remove`, { reason }, token);
+    if (r.status) await revalidateCurrentPath();
+    return r;
+};
+
+// Out of the live; they can't come back until staff lift it.
+export const removeFromLive = async (streamId: string, userId: string, reason: string) => {
+    const token = await getToken();
+    const r = await apiPost<{ removed: boolean }>(`livestream/${streamId}/viewers/${userId}/remove`, { reason }, token);
+    if (r.status) await revalidateCurrentPath();
+    return r;
+};
+
+export const liftLiveRemoval = async (streamId: string, userId: string, reason: string) => {
+    const token = await getToken();
+    const r = await apiPost<{ lifted: boolean }>(`livestream/${streamId}/removals/${userId}/lift`, { reason }, token);
+    if (r.status) await revalidateCurrentPath();
+    return r;
+};
+
 export const getLivestreamSettings = async () => {
     const token = await getToken();
     return await apiGet<ILivestreamSettings>(`app-settings/livestream`, token);

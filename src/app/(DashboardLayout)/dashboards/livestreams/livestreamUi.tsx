@@ -2,7 +2,14 @@
 
 import { toast } from "sonner";
 import ReasonModal from "@/app/components/shared/ReasonModal";
-import { clearLiveText, forceEndLivestream, setLiveListOverride } from "@/app/api/livestream";
+import {
+  clearLiveText,
+  forceEndLivestream,
+  liftLiveRemoval,
+  removeFromLive,
+  removeFromStage,
+  setLiveListOverride,
+} from "@/app/api/livestream";
 
 // Off until the main API has POST internal/livestreams/:uuid/clear.
 export const CLEAR_LIVE_TEXT_ENABLED = false;
@@ -205,3 +212,92 @@ export const ClearTextModal = ({
     }}
   />
 );
+
+export type PersonAction = "stage" | "live" | "lift";
+
+const PERSON_ACTION: Record<
+  PersonAction,
+  {
+    title: string;
+    text: string;
+    confirm: string;
+    color: "failure" | "warning" | "success";
+    icon: string;
+    done: string;
+    noChange: string;
+    call: (streamId: string, userId: string, reason: string) => Promise<{ status: boolean; message?: string; data?: unknown }>;
+  }
+> = {
+  stage: {
+    title: "Take them off the stage?",
+    text: "They go back to watching. Your reason goes in the staff log.",
+    confirm: "Remove from stage",
+    color: "warning",
+    icon: "solar:user-minus-rounded-bold-duotone",
+    done: "Removed from the stage",
+    noChange: "They weren't on the stage",
+    call: removeFromStage,
+  },
+  live: {
+    title: "Remove them from the live?",
+    text: "They leave the live and can't come back in until staff lift it. Your reason goes in the staff log.",
+    confirm: "Remove from the live",
+    color: "failure",
+    icon: "solar:user-block-rounded-bold-duotone",
+    done: "Removed from the live",
+    noChange: "They were already removed",
+    call: removeFromLive,
+  },
+  lift: {
+    title: "Lift this removal?",
+    text: "They can come back into the live. Your reason goes in the staff log.",
+    confirm: "Lift",
+    color: "success",
+    icon: "solar:user-check-rounded-bold-duotone",
+    done: "Removal lifted",
+    noChange: "Nothing was lifted",
+    call: liftLiveRemoval,
+  },
+};
+
+// Off the stage, out of the live, or let back in: each with a reason.
+export const PersonActionModal = ({
+  streamId,
+  target,
+  onClose,
+  onDone,
+}: {
+  streamId: string;
+  target: { action: PersonAction; user: ILivestreamPerson } | null;
+  onClose: () => void;
+  onDone: () => void;
+}) => {
+  const a = target ? PERSON_ACTION[target.action] : null;
+  const who = target ? (target.user.username ? `@${target.user.username}` : target.user.name || "this person") : undefined;
+  return (
+    <ReasonModal
+      open={!!target}
+      title={a?.title ?? ""}
+      text={a?.text}
+      subject={who}
+      confirmLabel={a?.confirm ?? ""}
+      color={a?.color}
+      icon={a?.icon}
+      placeholder="Why? (3 to 200 characters)"
+      maxLength={200}
+      onClose={onClose}
+      onConfirm={async (reason) => {
+        if (!target || !a) return;
+        const res = await a.call(streamId, target.user.uuid, reason);
+        if (!res?.status) {
+          toast.error(res?.message || "It wasn't done");
+          return false;
+        }
+        const d = res.data as { removed?: boolean; lifted?: boolean } | undefined;
+        if (d?.removed ?? d?.lifted) toast.success(a.done);
+        else toast.info(a.noChange);
+        onDone();
+      }}
+    />
+  );
+};

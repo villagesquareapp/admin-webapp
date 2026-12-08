@@ -1052,6 +1052,18 @@ interface ILivestreamCohost {
   updated_at: string;
 }
 
+interface ILivePersonLookup {
+  user: ILivestreamPerson;
+  is_host: boolean;
+  on_stage: { role: string; status: string } | null;
+  removal: { reason: LiveRemovalReason; created_at: string } | null;
+  // null: Redis couldn't say.
+  watching: boolean | null;
+}
+
+// removed: the host removed them; blocked: the host blocked them; staff: VillageSquare.
+type LiveRemovalReason = "removed" | "blocked" | "staff";
+
 interface ILivestreamGiftTotals {
   gifts: number;
   coins: number;

@@ -15,8 +15,18 @@ import { ECHO_STATUS_TONE, formatDuration } from "@/utils/echoLabels";
 import { REPORT_STATUS_TONE } from "@/utils/moderationLabels";
 import { executeModeration } from "@/app/api/moderation";
 import { PersonCell } from "../../meetings/meetingsUi";
-import { ClearTextModal, EndLiveModal, formatLiveDuration, LiveBadges, PLACEMENT, PlacementModal } from "../livestreamUi";
+import {
+  ClearTextModal,
+  EndLiveModal,
+  formatLiveDuration,
+  LiveBadges,
+  PersonAction,
+  PersonActionModal,
+  PLACEMENT,
+  PlacementModal,
+} from "../livestreamUi";
 import LivestreamGifts from "./LivestreamGifts";
+import LivePeople, { PersonButton } from "./LivePeople";
 import LivestreamPlay from "./LivestreamPlay";
 import { EndedFacts, LivePanel } from "./LivePanel";
 import { LIVE_TABS, LiveTab } from "./liveTabs";
@@ -73,6 +83,7 @@ const LivestreamDetailContent = ({
   const [busy, setBusy] = useState<string | null>(null);
   const [placing, setPlacing] = useState<LiveListOverride | "clear" | null>(null);
   const [clearing, setClearing] = useState<"title" | "goal_title" | null>(null);
+  const [acting, setActing] = useState<{ action: PersonAction; user: ILivestreamPerson } | null>(null);
 
   if (!detail) {
     return (
@@ -294,6 +305,12 @@ const LivestreamDetailContent = ({
                         <span className="text-xs text-darklink shrink-0 w-[92px] text-right" title={`Joined ${formatDate(c.joined_at)}`}>
                           {formatDate(c.joined_at)}
                         </span>
+                        {isLive && c.role !== "host" && c.status === "active" && (
+                          <div className="flex flex-col gap-1 shrink-0">
+                            <PersonButton label="Remove from stage" tone="warning" onClick={() => setActing({ action: "stage", user: c.user })} />
+                            <PersonButton label="Remove from the live" tone="error" onClick={() => setActing({ action: "live", user: c.user })} />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -327,6 +344,9 @@ const LivestreamDetailContent = ({
             </div>
           </div>
         </TabItem>
+        <TabItem active={tab === "people"} title="People" icon={() => <Icon icon="solar:users-group-rounded-line-duotone" height={18} className="me-2" />}>
+          {tab === "people" && <LivePeople streamId={streamId} running={isLive} />}
+        </TabItem>
         <TabItem active={tab === "gifts"} title="Gifts" icon={() => <Icon icon="solar:gift-line-duotone" height={18} className="me-2" />}>
           {tab === "gifts" && <LivestreamGifts streamId={streamId} />}
         </TabItem>
@@ -357,6 +377,8 @@ const LivestreamDetailContent = ({
         onClose={() => setClearing(null)}
         onDone={() => router.refresh()}
       />
+
+      <PersonActionModal streamId={streamId} target={acting} onClose={() => setActing(null)} onDone={() => router.refresh()} />
 
       <ResolveReportModal
         serviceType="livestream"
