@@ -22,6 +22,7 @@ type Meter = {
 type Draft = {
   livestream_time_limit_minutes: string;
   livestream_followers_to_go_live: string;
+  livestream_replay_days: string;
   livestream_followers_exempt_user_ids: ILivestreamPerson[];
   livestream_big_gift_coins: string;
   livestream_room_meter: Meter;
@@ -58,6 +59,7 @@ const LAWYER_MODES = ["first_right", "i_pick", "games"];
 const NUMBER_RULES: Partial<Record<Name, { min: number; max: number }>> = {
   livestream_time_limit_minutes: { min: 5, max: 240 },
   livestream_followers_to_go_live: { min: 0, max: 10_000_000 },
+  livestream_replay_days: { min: 0, max: 3650 },
   livestream_big_gift_coins: { min: 1, max: 100_000_000 },
   coin_daily_give_limit: { min: 1, max: 100_000_000 },
   coin_daily_receive_limit: { min: 1, max: 100_000_000 },
@@ -78,7 +80,15 @@ const METER_SECONDS: ["window_seconds" | "smooth_seconds" | "hold_seconds", stri
 ];
 
 const CARDS: { title: string; keys: Name[] }[] = [
-  { title: "Going live", keys: ["livestream_time_limit_minutes", "livestream_followers_to_go_live", "livestream_followers_exempt_user_ids"] },
+  {
+    title: "Going live",
+    keys: [
+      "livestream_time_limit_minutes",
+      "livestream_followers_to_go_live",
+      "livestream_followers_exempt_user_ids",
+      "livestream_replay_days",
+    ],
+  },
   { title: "Gifts and room meter", keys: ["livestream_big_gift_coins", "livestream_room_meter"] },
   { title: "Games", keys: ["livestream_games"] },
   {
@@ -409,6 +419,12 @@ const LivestreamSettingsForm = ({ data }: { data: ILivestreamSettings }) => {
               onChange={(people) => set("livestream_followers_exempt_user_ids", people)}
             />
           </Field>
+          {number(
+            "livestream_replay_days",
+            "Replays offered for",
+            "Days a finished live's replay stays offered. 0 keeps replays; set it before the media server starts deleting live files.",
+            "days"
+          )}
           {footer(CARDS[0])}
         </CardBox>
 
