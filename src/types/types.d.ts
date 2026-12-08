@@ -659,6 +659,19 @@ interface IUserWallet {
     paid_out_usd: number;
     in_payout_usd: number;
   };
+  // Live games and Fair share; absent from older Admin APIs.
+  live_giveaways?: {
+    given_away_coins: number;
+    won_coins: number;
+    won_cowries: number;
+    won_cowries_usd: number;
+    held_now_coins: number;
+    sponsor_paid_coins: number | null;
+    sponsor_fee_earned_cowries: number;
+    sponsor_fee_earned_usd: number;
+    taken_back_coins: number;
+    taken_back_cowries: number;
+  };
   staff_credits: {
     transaction_id: string;
     created_at: string;
