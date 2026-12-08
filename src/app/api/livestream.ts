@@ -118,9 +118,11 @@ export const getLivestreamSettings = async () => {
     return await apiGet<ILivestreamSettings>(`app-settings/livestream`, token);
 };
 
-export const saveLivestreamSetting = async (name: string, value: unknown) => {
+// One section of the page in one request: { name: value }; nothing is saved
+// if any value is refused.
+export const saveLivestreamSettings = async (values: Record<string, unknown>) => {
     const token = await getToken();
-    return await apiPatch<ILivestreamSetting>(`app-settings/livestream/${encodeURIComponent(name)}`, { value }, token);
+    return await apiPatch<{ settings: ILivestreamSetting[] }>(`app-settings/livestream`, values, token);
 };
 
 export const getLivestreamGifts = async (streamId: string, page = 1, limit = 20) => {

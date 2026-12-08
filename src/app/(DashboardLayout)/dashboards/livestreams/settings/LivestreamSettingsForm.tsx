@@ -6,7 +6,7 @@ import { Icon } from "@iconify/react";
 import { toast } from "sonner";
 import CardBox from "@/app/components/shared/CardBox";
 import { Button } from "@/app/components/shared/Button";
-import { saveLivestreamSetting } from "@/app/api/livestream";
+import { saveLivestreamSettings } from "@/app/api/livestream";
 import { getSearchUser } from "@/app/api/user";
 import { usePermissions } from "@/utils/permissions";
 
@@ -328,16 +328,16 @@ const LivestreamSettingsForm = ({ data }: { data: ILivestreamSettings }) => {
     }
     setSaving(title);
     try {
-      for (const name of changed) {
-        const res = await saveLivestreamSetting(name, toValue(name, draft));
-        if (!res?.status || !res.data) {
-          toast.error(res?.message || "Not saved");
-          return;
-        }
-        const value = fromSetting(name, res.data.value, draft.livestream_followers_exempt_user_ids);
-        setSaved((s) => ({ ...s, [name]: value }));
-        setDraft((d) => ({ ...d, [name]: value }));
+      const res = await saveLivestreamSettings(Object.fromEntries(changed.map((name) => [name, toValue(name, draft)])));
+      if (!res?.status || !res.data) {
+        toast.error(res?.message || "Not saved");
+        return;
       }
+      const values = Object.fromEntries(
+        res.data.settings.map((s) => [s.name, fromSetting(s.name as Name, s.value, draft.livestream_followers_exempt_user_ids)])
+      ) as Partial<Draft>;
+      setSaved((s) => ({ ...s, ...values }));
+      setDraft((d) => ({ ...d, ...values }));
       toast.success(`${title} saved`);
     } finally {
       setSaving(null);
