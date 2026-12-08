@@ -220,6 +220,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Giveaway Holds", icon: "solar:lock-keyhole-line-duotone", id: uniqueId(), url: "/dashboards/live-money/holds" },
               { name: "Game Payouts", icon: "solar:cup-star-line-duotone", id: uniqueId(), url: "/dashboards/live-money/payouts" },
               { name: "Daily Limits", icon: "solar:speedometer-middle-line-duotone", id: uniqueId(), url: "/dashboards/live-money/limits" },
+              { name: "Sponsors", icon: "solar:hand-money-line-duotone", id: uniqueId(), url: "/dashboards/live-money/sponsors" },
             ],
           },
           {
