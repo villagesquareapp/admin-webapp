@@ -101,6 +101,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Overview", icon: "solar:widget-add-line-duotone", id: uniqueId(), url: "/dashboards/livestreams" },
               { name: "All Livestreams", icon: "solar:play-stream-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/list" },
               { name: "Categories", icon: "solar:library-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/categories" },
+              { name: "Question Packs", permission: "catalog.view", icon: "solar:question-square-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/question-packs" },
               { name: "Live Receipts", icon: "solar:bill-list-line-duotone", id: uniqueId(), url: "/dashboards/live-money/receipts" },
               { name: "Settings", permission: "settings.view", icon: "solar:settings-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/settings" },
             ],

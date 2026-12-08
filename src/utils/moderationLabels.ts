@@ -65,6 +65,16 @@ const LABELS: Record<string, string> = {
   set_live_limit: "Set an account's daily Coin limit",
   change_live_limit: "Changed an account's daily Coin limit",
   remove_live_limit: "Removed an account's daily Coin limit",
+  add_question_pack: "Added a question pack",
+  change_question_pack: "Changed a question pack",
+  switch_on_question_pack: "Switched a question pack on",
+  switch_off_question_pack: "Switched a question pack off",
+  reorder_question_packs: "Reordered question packs",
+  add_pack_question: "Added a pack question",
+  change_pack_question: "Changed a pack question",
+  switch_on_pack_question: "Switched a pack question on",
+  switch_off_pack_question: "Switched a pack question off",
+  import_pack_questions: "Imported pack questions",
 };
 
 // error = destructive, warning = limiting, success = restorative, info = other
@@ -108,6 +118,10 @@ const TONE_KIND: Record<string, "error" | "warning" | "success" | "info"> = {
   return_live_hold: "warning",
   reverse_live_payout: "error",
   remove_live_limit: "success",
+  switch_off_question_pack: "warning",
+  switch_off_pack_question: "warning",
+  switch_on_question_pack: "success",
+  switch_on_pack_question: "success",
 };
 
 const TONE_CLASS: Record<string, string> = {
