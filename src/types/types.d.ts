@@ -1762,6 +1762,16 @@ interface IReport {
   reporter?: IReportUser;
   reason_ref?: { title: string; description?: string } | null;
   trybe_id?: string | null;
+  // Where the report was made from, e.g. a comment in a live.
+  context?: IReportContext | null;
+}
+
+interface IReportContext {
+  livestream_id: string | null;
+  comment_id?: string | null;
+  comment_text?: string | null;
+  // Report detail only: the live it points at.
+  livestream?: { uuid: string; title: string | null; status: string } | null;
 }
 
 interface IReportPerson {

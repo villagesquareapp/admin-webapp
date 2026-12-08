@@ -10,6 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CommentInLive } from "./ReportContext";
 
 const STATUS_STYLE: Record<string, string> = {
   open: "bg-lightwarning text-warning",
@@ -63,6 +64,7 @@ const ReportTable = ({
             {r.reason && r.reason_ref?.title && (
               <p className="text-xs text-darklink truncate max-w-[240px]">{r.reason}</p>
             )}
+            <CommentInLive context={r.context} />
           </div>
         );
       },

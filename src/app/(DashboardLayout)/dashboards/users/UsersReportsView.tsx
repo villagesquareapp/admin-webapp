@@ -8,6 +8,7 @@ import ReusableTable from "@/app/components/shared/ReusableTable";
 import ResolveReportModal, { ReportAction } from "@/app/components/shared/ResolveReportModal";
 import { formatDate } from "@/utils/dateUtils";
 import { REPORT_STATUS_TONE } from "@/utils/moderationLabels";
+import { CommentInLive } from "../reports/ReportContext";
 
 const ACTIONABLE = (s?: string) => s === "open" || s === "in_review";
 
@@ -44,7 +45,12 @@ const UsersReportsView = ({
       header: () => <span>Reason</span>,
       cell: (info) => {
         const r = info.row.original;
-        return <p className="font-medium truncate max-w-[240px]">{r.reason_ref?.title || r.reason || "Other / unspecified"}</p>;
+        return (
+          <div className="min-w-0">
+            <p className="font-medium truncate max-w-[240px]">{r.reason_ref?.title || r.reason || "Other / unspecified"}</p>
+            <CommentInLive context={r.context} />
+          </div>
+        );
       },
     }),
     col.accessor("reported_id", {
