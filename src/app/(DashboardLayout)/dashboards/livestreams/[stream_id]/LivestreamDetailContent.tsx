@@ -17,6 +17,7 @@ import { executeModeration } from "@/app/api/moderation";
 import { PersonCell } from "../../meetings/meetingsUi";
 import { ClearTextModal, EndLiveModal, formatLiveDuration, LiveBadges, PLACEMENT, PlacementModal } from "../livestreamUi";
 import LivestreamGifts from "./LivestreamGifts";
+import LivestreamPlay from "./LivestreamPlay";
 import { EndedFacts, LivePanel } from "./LivePanel";
 import { LIVE_TABS, LiveTab } from "./liveTabs";
 
@@ -328,6 +329,9 @@ const LivestreamDetailContent = ({
         </TabItem>
         <TabItem active={tab === "gifts"} title="Gifts" icon={() => <Icon icon="solar:gift-line-duotone" height={18} className="me-2" />}>
           {tab === "gifts" && <LivestreamGifts streamId={streamId} />}
+        </TabItem>
+        <TabItem active={tab === "play"} title="Games and Fair share" icon={() => <Icon icon="solar:gamepad-line-duotone" height={18} className="me-2" />}>
+          {tab === "play" && <LivestreamPlay streamId={streamId} />}
         </TabItem>
       </Tabs>
 
