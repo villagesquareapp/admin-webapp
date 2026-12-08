@@ -101,6 +101,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Overview", icon: "solar:widget-add-line-duotone", id: uniqueId(), url: "/dashboards/livestreams" },
               { name: "All Livestreams", icon: "solar:play-stream-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/list" },
               { name: "Categories", icon: "solar:library-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/categories" },
+              { name: "Live Receipts", icon: "solar:bill-list-line-duotone", id: uniqueId(), url: "/dashboards/live-money/receipts" },
               { name: "Settings", permission: "settings.view", icon: "solar:settings-line-duotone", id: uniqueId(), url: "/dashboards/livestreams/settings" },
             ],
           },
@@ -221,6 +222,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Game Payouts", icon: "solar:cup-star-line-duotone", id: uniqueId(), url: "/dashboards/live-money/payouts" },
               { name: "Daily Limits", icon: "solar:speedometer-middle-line-duotone", id: uniqueId(), url: "/dashboards/live-money/limits" },
               { name: "Sponsors", icon: "solar:hand-money-line-duotone", id: uniqueId(), url: "/dashboards/live-money/sponsors" },
+              { name: "Live Receipts", icon: "solar:bill-list-line-duotone", id: uniqueId(), url: "/dashboards/live-money/receipts" },
             ],
           },
           {
