@@ -10,6 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CommentInLive, LiveNowBadge, reportAge } from "./reportLiveUi";
 
 const STATUS_STYLE: Record<string, string> = {
   open: "bg-lightwarning text-warning",
@@ -63,6 +64,7 @@ const ReportTable = ({
             {r.reason && r.reason_ref?.title && (
               <p className="text-xs text-darklink truncate max-w-[240px]">{r.reason}</p>
             )}
+            <CommentInLive context={r.context} />
           </div>
         );
       },
@@ -70,7 +72,10 @@ const ReportTable = ({
     }),
     columnHelper.accessor("report_service_type", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm capitalize">{info.getValue() || "--"}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-darklink dark:text-bodytext text-sm capitalize">{info.getValue() || "--"}</p>
+          <LiveNowBadge report={info.row.original} />
+        </div>
       ),
       header: () => <span>Service</span>,
     }),
@@ -123,7 +128,10 @@ const ReportTable = ({
     }),
     columnHelper.accessor("created_at", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">{formatDate(info.getValue())}</p>
+        <div>
+          <p className="text-darklink dark:text-bodytext text-sm">{formatDate(info.getValue())}</p>
+          <p className="text-xs text-darklink">{reportAge(info.row.original.age_seconds)}</p>
+        </div>
       ),
       header: () => <span>Date Reported</span>,
     }),
