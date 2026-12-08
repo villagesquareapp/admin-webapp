@@ -6,7 +6,7 @@ import { Icon } from "@iconify/react";
 import CardBox from "@/app/components/shared/CardBox";
 import { Button } from "@/app/components/shared/Button";
 import { CardPager, usePagedList } from "@/app/components/shared/CardPager";
-import { findLivePerson, getStageHistory } from "@/app/api/livestream";
+import { findLivePerson, getLiveRemovals, getStageHistory } from "@/app/api/livestream";
 import { PersonCell } from "../../meetings/meetingsUi";
 import { at } from "../../live-money/livePlayUi";
 import { PersonAction, PersonActionModal } from "../livestreamUi";
@@ -41,7 +41,7 @@ export const PersonButton = ({
 
 // Look someone up by username, email or id: where they are in this live, with
 // the staff actions that fit.
-const PersonFinder = ({ streamId, running }: { streamId: string; running: boolean }) => {
+const PersonFinder = ({ streamId, running, onChange }: { streamId: string; running: boolean; onChange: () => void }) => {
   const [term, setTerm] = useState("");
   const [found, setFound] = useState<ILivePersonLookup | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +127,15 @@ const PersonFinder = ({ streamId, running }: { streamId: string; running: boolea
         </div>
       )}
 
-      <PersonActionModal streamId={streamId} target={acting} onClose={() => setActing(null)} onDone={() => look()} />
+      <PersonActionModal
+        streamId={streamId}
+        target={acting}
+        onClose={() => setActing(null)}
+        onDone={() => {
+          look();
+          onChange();
+        }}
+      />
     </CardBox>
   );
 };
@@ -151,8 +159,9 @@ const STAGE_KIND: Record<LiveStageKind, { label: string; tone: string }> = {
 };
 
 // Who came on and off the stage, newest first.
-const StageHistory = ({ streamId }: { streamId: string }) => {
-  const fetcher = useCallback((page: number) => getStageHistory(streamId, page, PAGE), [streamId]);
+// version: bumped after a staff action elsewhere on the tab, to load again.
+const StageHistory = ({ streamId, version }: { streamId: string; version: number }) => {
+  const fetcher = useCallback((page: number) => getStageHistory(streamId, page, PAGE), [streamId, version]);
   const { page, setPage, data, busy } = usePagedList<ILiveStageEvent>(fetcher);
   return (
     <CardBox>
@@ -188,16 +197,81 @@ const StageHistory = ({ streamId }: { streamId: string }) => {
   );
 };
 
-// The People tab: find someone and act on them, and what happened on the stage.
-const LivePeople = ({ streamId, running }: { streamId: string; running: boolean }) => (
-  <div className="grid grid-cols-12 gap-5 items-start">
-    <div className="col-span-12 lg:col-span-5 flex flex-col gap-5">
-      <PersonFinder streamId={streamId} running={running} />
+// Removed or blocked by the host, or removed by staff; Lift lets them back in.
+const Removals = ({ streamId, version }: { streamId: string; version: number }) => {
+  const fetcher = useCallback((page: number) => getLiveRemovals(streamId, page, PAGE), [streamId, version]);
+  const { page, setPage, data, busy, reload } = usePagedList<ILiveRemoval, ILiveRemovalsPage>(fetcher);
+  const [lifting, setLifting] = useState<ILivestreamPerson | null>(null);
+  return (
+    <CardBox>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h5 className="card-title">Removed and blocked</h5>
+          {data && (
+            <p className="text-xs text-darklink">
+              {data.active} kept out · {data.total ?? 0} in all
+            </p>
+          )}
+        </div>
+        {busy && <Spinner size="sm" />}
+      </div>
+      {data?.data.length ? (
+        <div className={`flex flex-col divide-y divide-border dark:divide-darkborder ${busy ? "opacity-60" : ""}`}>
+          {data.data.map((r) => {
+            const why = REMOVAL_LABEL[r.reason] ?? { label: r.reason, tone: NEUTRAL };
+            return (
+              <div key={r.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <PersonCell person={r.user} />
+                </div>
+                <div className="min-w-0 flex-1 text-xs">
+                  <span className={`${chip} ${why.tone}`}>{why.label}</span>
+                  <p className="text-darklink mt-1 truncate">
+                    By {actorName(r.removed_by)} · {at(r.created_at)}
+                  </p>
+                  {r.lifted_at && (
+                    <p className="text-success truncate">
+                      Lifted {at(r.lifted_at)}
+                      {r.lifted_by ? ` by ${actorName(r.lifted_by)}` : ""}
+                    </p>
+                  )}
+                </div>
+                {!r.lifted_at && r.user && (
+                  <PersonButton label="Lift" tone="success" onClick={() => setLifting(r.user as ILivestreamPerson)} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        !busy && <p className="text-sm text-darklink py-2">Nobody was removed or blocked.</p>
+      )}
+      <CardPager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
+      <PersonActionModal
+        streamId={streamId}
+        target={lifting ? { action: "lift", user: lifting } : null}
+        onClose={() => setLifting(null)}
+        onDone={reload}
+      />
+    </CardBox>
+  );
+};
+
+// The People tab: find someone and act on them, who was removed, and what
+// happened on the stage.
+const LivePeople = ({ streamId, running }: { streamId: string; running: boolean }) => {
+  const [version, setVersion] = useState(0);
+  return (
+    <div className="grid grid-cols-12 gap-5 items-start">
+      <div className="col-span-12 lg:col-span-5 flex flex-col gap-5">
+        <PersonFinder streamId={streamId} running={running} onChange={() => setVersion((v) => v + 1)} />
+        <Removals streamId={streamId} version={version} />
+      </div>
+      <div className="col-span-12 lg:col-span-7 flex flex-col gap-5">
+        <StageHistory streamId={streamId} version={version} />
+      </div>
     </div>
-    <div className="col-span-12 lg:col-span-7 flex flex-col gap-5">
-      <StageHistory streamId={streamId} />
-    </div>
-  </div>
-);
+  );
+};
 
 export default LivePeople;

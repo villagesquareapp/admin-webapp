@@ -1080,6 +1080,21 @@ interface ILiveStageEvent {
 // removed: the host removed them; blocked: the host blocked them; staff: VillageSquare.
 type LiveRemovalReason = "removed" | "blocked" | "staff";
 
+interface ILiveRemoval {
+  id: string;
+  user: ILiveActor | null;
+  reason: LiveRemovalReason;
+  removed_by: ILiveActor | null;
+  created_at: string;
+  lifted_at: string | null;
+  lifted_by: ILiveActor | null;
+}
+
+interface ILiveRemovalsPage extends IPaginatedResponse<ILiveRemoval> {
+  // Not lifted yet.
+  active: number;
+}
+
 interface ILivestreamGiftTotals {
   gifts: number;
   coins: number;

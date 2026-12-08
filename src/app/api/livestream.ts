@@ -78,6 +78,12 @@ export const getStageHistory = async (streamId: string, page = 1, limit = 20) =>
     return await apiGet<IPaginatedResponse<ILiveStageEvent>>(`livestream/${streamId}/stage-history?${q}`, token);
 };
 
+export const getLiveRemovals = async (streamId: string, page = 1, limit = 20) => {
+    const token = await getToken();
+    const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+    return await apiGet<ILiveRemovalsPage>(`livestream/${streamId}/removals?${q}`, token);
+};
+
 // Off the stage, but still watching.
 export const removeFromStage = async (streamId: string, userId: string, reason: string) => {
     const token = await getToken();

@@ -33,11 +33,11 @@ export const CardPager = ({
 
 // One page of a server-paged list, kept in the component. A new fetcher
 // (other filters) loads again from the current page.
-export function usePagedList<T>(
-  fetcher: (page: number) => Promise<{ status: boolean; message?: string; data?: IPaginatedResponse<T> } | null>
+export function usePagedList<T, P extends IPaginatedResponse<T> = IPaginatedResponse<T>>(
+  fetcher: (page: number) => Promise<{ status: boolean; message?: string; data?: P } | null>
 ) {
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<IPaginatedResponse<T> | null>(null);
+  const [data, setData] = useState<P | null>(null);
   const [busy, setBusy] = useState(true);
   const load = useCallback(async () => {
     setBusy(true);
