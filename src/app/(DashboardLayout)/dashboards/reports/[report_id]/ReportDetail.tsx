@@ -14,7 +14,7 @@ import { PostOriginals, PrivatePictureGrid, usePrivateLinks } from "@/app/compon
 import { usePhotoViewer } from "@/app/components/shared/PhotoViewer";
 import { Person, TrybeAvatar } from "../../trybes/trybeUi";
 import { History, Records, RelatedReports, ReviewButtons, reviewerName } from "./ReportRecords";
-import { CommentContextCard } from "../ReportContext";
+import { CommentContextCard } from "../reportLiveUi";
 
 const STATUS_COLOR: Record<string, string> = {
   open: "warning",

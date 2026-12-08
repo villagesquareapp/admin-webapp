@@ -6,6 +6,31 @@ import CardBox from "@/app/components/shared/CardBox";
 
 const liveHref = (id: string, tab?: string) => `/dashboards/livestreams/${id}${tab ? `?tab=${tab}` : ""}`;
 
+// How old a report is, from the seconds the API worked out.
+export const reportAge = (seconds?: number) => {
+  if (seconds == null) return null;
+  const m = Math.floor(seconds / 60);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.floor(h / 24)} d ago`;
+};
+
+// On a reports list: the report is on a live that is still running.
+export const LiveNowBadge = ({ report }: { report: IReport }) =>
+  report.on_live && report.live_id ? (
+    <Link
+      href={liveHref(report.live_id)}
+      onClick={(e) => e.stopPropagation()}
+      title="The live is still running"
+      className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-error text-white"
+    >
+      <span className="size-1.5 rounded-full bg-white animate-pulse" />
+      LIVE
+    </Link>
+  ) : null;
+
 // Under a report row: the comment the person was reported for, and its live.
 export const CommentInLive = ({ context }: { context?: IReportContext | null }) => {
   if (!context?.livestream_id) return null;

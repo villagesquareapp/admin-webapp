@@ -1764,6 +1764,11 @@ interface IReport {
   trybe_id?: string | null;
   // Where the report was made from, e.g. a comment in a live.
   context?: IReportContext | null;
+  // Reports lists: the report is on a live that is still running (listed first).
+  on_live?: boolean;
+  live_id?: string | null;
+  // Reports lists: seconds since it was made, when the page loaded.
+  age_seconds?: number;
 }
 
 interface IReportContext {

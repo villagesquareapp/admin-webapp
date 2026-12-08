@@ -8,7 +8,7 @@ import ReusableTable from "@/app/components/shared/ReusableTable";
 import ResolveReportModal, { ReportAction } from "@/app/components/shared/ResolveReportModal";
 import { formatDate } from "@/utils/dateUtils";
 import { REPORT_STATUS_TONE } from "@/utils/moderationLabels";
-import { CommentInLive } from "../reports/ReportContext";
+import { CommentInLive, LiveNowBadge, reportAge } from "../reports/reportLiveUi";
 
 const ACTIONABLE = (s?: string) => s === "open" || s === "in_review";
 
@@ -47,7 +47,10 @@ const UsersReportsView = ({
         const r = info.row.original;
         return (
           <div className="min-w-0">
-            <p className="font-medium truncate max-w-[240px]">{r.reason_ref?.title || r.reason || "Other / unspecified"}</p>
+            <p className="font-medium truncate max-w-[240px] flex items-center gap-1.5">
+              <LiveNowBadge report={r} />
+              {r.reason_ref?.title || r.reason || "Other / unspecified"}
+            </p>
             <CommentInLive context={r.context} />
           </div>
         );
@@ -82,7 +85,12 @@ const UsersReportsView = ({
     }),
     col.accessor("created_at", {
       header: () => <span>Reported</span>,
-      cell: (i) => <span className="text-sm text-darklink">{formatDate(i.getValue())}</span>,
+      cell: (i) => (
+        <div className="text-sm text-darklink">
+          <p>{formatDate(i.getValue())}</p>
+          <p className="text-xs">{reportAge(i.row.original.age_seconds)}</p>
+        </div>
+      ),
     }),
     col.display({
       id: "actions",
