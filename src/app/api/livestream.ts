@@ -66,6 +66,12 @@ export const clearLiveText = async (streamId: string, field: LiveClearField, rea
     return r;
 };
 
+// Read only: the live HLS while it runs, the recording once it ended (signed links).
+export const getLivePlayer = async (streamId: string) => {
+    const token = await getToken();
+    return await apiGet<ILivePlayer>(`livestream/${streamId}/player`, token);
+};
+
 // Someone in this live: their seat, an active removal, and whether they are watching.
 export const findLivePerson = async (streamId: string, user: string) => {
     const token = await getToken();

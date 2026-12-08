@@ -1040,6 +1040,10 @@ interface ILivePanel {
   pinned_comment_unknown?: boolean;
 }
 
+type ILivePlayer =
+  | { kind: "live" | "recording"; url: string }
+  | { kind: null; url: null; reason: "no_stream" | "not_started" | "no_recording" };
+
 // What staff can clear on a live.
 type LiveClearField = "title" | "goal_title" | "pin";
 

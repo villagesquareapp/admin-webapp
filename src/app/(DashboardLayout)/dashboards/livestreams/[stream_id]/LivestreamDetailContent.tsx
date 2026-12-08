@@ -27,6 +27,7 @@ import {
 } from "../livestreamUi";
 import LivestreamGifts from "./LivestreamGifts";
 import LivePeople, { PersonButton } from "./LivePeople";
+import StaffPlayer from "./StaffPlayer";
 import LivestreamPlay from "./LivestreamPlay";
 import { EndedFacts, LivePanel } from "./LivePanel";
 import { LIVE_TABS, LiveTab } from "./liveTabs";
@@ -170,12 +171,12 @@ const LivestreamDetailContent = ({
             {/* left — cover + stats */}
             <div className="col-span-12 lg:col-span-6">
               <div className="rounded-2xl p-4 sm:p-6 bg-gradient-to-b from-[#141f33] to-[#0b1320] dark:from-[#1f1f1f] dark:to-[#131313] shadow-lg">
-                <div className={`relative w-full mx-auto rounded-xl overflow-hidden bg-black/40 ${detail.orientation === "landscape" ? "aspect-video max-w-full" : "aspect-[9/16] max-w-[440px]"}`}>
-                  {detail.cover && <Image src={detail.cover} alt="" fill sizes="(min-width:1024px) 45vw, 90vw" className="object-cover" />}
-                  <span className="absolute top-3 left-3 flex items-center gap-1.5 text-[11px] font-semibold text-white bg-black/50 px-2 py-1 rounded-full">
-                    <Icon icon="solar:videocamera-record-bold" height={13} /> Livestream
-                  </span>
-                </div>
+                <StaffPlayer
+                  streamId={streamId}
+                  status={detail.status}
+                  cover={detail.cover}
+                  landscape={detail.orientation === "landscape"}
+                />
                 <div className="mt-5 grid grid-cols-4 gap-2">
                   {isLive ? (
                     <Stat icon="solar:users-group-rounded-bold" value={m.live_viewers ?? "—"} label="Watching now" />
