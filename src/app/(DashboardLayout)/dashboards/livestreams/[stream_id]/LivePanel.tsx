@@ -54,7 +54,7 @@ export const LivePanel = ({
   live: ILivePanel;
   onStage: number;
   title?: string | null;
-  onClear: (field: "title" | "goal_title") => void;
+  onClear: (field: LiveClearField) => void;
 }) => {
   const gone = useSecondsGone();
   const state = STATE[live.state] ?? STATE.running;
@@ -62,6 +62,7 @@ export const LivePanel = ({
   const heldLeft = live.held_seconds_left == null ? null : live.held_seconds_left - gone;
   const goal = live.goal;
   const percent = goal && goal.target > 0 ? Math.min(100, Math.floor((goal.progress / goal.target) * 100)) : 0;
+  const pin = live.pinned_comment;
 
   return (
     <CardBox>
@@ -106,6 +107,31 @@ export const LivePanel = ({
           </>
         ) : (
           <p className="text-sm text-darklink mt-1">No goal on this live.</p>
+        )}
+      </div>
+
+      <div className="rounded-lg border border-ld p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold flex items-center gap-1.5">
+            <Icon icon="solar:pin-linear" height={16} /> Pinned comment
+          </p>
+          {pin && (
+            <button onClick={() => onClear("pin")} className="text-xs font-semibold bg-lightwarning text-warning px-2.5 py-1 rounded-md">
+              Clear pin
+            </button>
+          )}
+        </div>
+        {pin ? (
+          <div className="mt-1 min-w-0">
+            <p className="text-sm break-words">{pin.message || <span className="text-darklink">No text</span>}</p>
+            <p className="text-[11px] text-darklink truncate">
+              {pin.author?.username ? `@${pin.author.username}` : pin.author?.name || "Unknown author"}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-darklink mt-1">
+            {live.pinned_comment_unknown ? "Couldn't read the pinned comment just now." : "Nothing pinned."}
+          </p>
         )}
       </div>
 

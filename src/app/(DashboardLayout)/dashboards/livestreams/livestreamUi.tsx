@@ -178,6 +178,12 @@ export const PlacementModal = ({
   );
 };
 
+const CLEAR: Record<LiveClearField, { title: string; text: string; done: string }> = {
+  title: { title: "Clear the title?", text: "Everyone in the live sees it go.", done: "Title cleared" },
+  goal_title: { title: "Clear the goal text?", text: "Everyone in the live sees it go.", done: "Goal text cleared" },
+  pin: { title: "Clear the pinned comment?", text: "It's unpinned for everyone in the live.", done: "Pin cleared" },
+};
+
 export const ClearTextModal = ({
   streamId,
   field,
@@ -186,15 +192,15 @@ export const ClearTextModal = ({
   onDone,
 }: {
   streamId: string;
-  field: "title" | "goal_title" | null;
+  field: LiveClearField | null;
   current?: string | null;
   onClose: () => void;
   onDone: () => void;
 }) => (
   <ReasonModal
     open={!!field}
-    title={field === "goal_title" ? "Clear the goal text?" : "Clear the title?"}
-    text="Everyone in the live sees it go. Your reason goes in the staff log."
+    title={field ? CLEAR[field].title : ""}
+    text={`${field ? CLEAR[field].text : ""} Your reason goes in the staff log.`}
     subject={current || undefined}
     confirmLabel="Clear"
     icon="solar:eraser-bold-duotone"
@@ -207,7 +213,7 @@ export const ClearTextModal = ({
         toast.error(res?.message || "It wasn't cleared");
         return false;
       }
-      toast.success(field === "goal_title" ? "Goal text cleared" : "Title cleared");
+      toast.success(CLEAR[field!].done);
       onDone();
     }}
   />

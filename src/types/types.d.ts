@@ -1030,7 +1030,18 @@ interface ILivePanel {
     progress_live: boolean;
     gift: { uuid: string; name: string; icon: string } | null;
   } | null;
+  // The comment the host pinned, from Realtime.
+  pinned_comment?: {
+    comment_id: string | null;
+    message: string | null;
+    author: Partial<ILivestreamPerson> | null;
+  } | null;
+  // Redis didn't answer, so whether a comment is pinned is unknown.
+  pinned_comment_unknown?: boolean;
 }
+
+// What staff can clear on a live.
+type LiveClearField = "title" | "goal_title" | "pin";
 
 interface ILivestreamTrybe {
   uuid: string;

@@ -82,7 +82,7 @@ const LivestreamDetailContent = ({
   const [ending, setEnding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [placing, setPlacing] = useState<LiveListOverride | "clear" | null>(null);
-  const [clearing, setClearing] = useState<"title" | "goal_title" | null>(null);
+  const [clearing, setClearing] = useState<LiveClearField | null>(null);
   const [acting, setActing] = useState<{ action: PersonAction; user: ILivestreamPerson } | null>(null);
 
   if (!detail) {
@@ -373,7 +373,9 @@ const LivestreamDetailContent = ({
       <ClearTextModal
         streamId={streamId}
         field={clearing}
-        current={clearing === "goal_title" ? detail.live?.goal?.title : detail.title}
+        current={
+          clearing === "goal_title" ? detail.live?.goal?.title : clearing === "pin" ? detail.live?.pinned_comment?.message : detail.title
+        }
         onClose={() => setClearing(null)}
         onDone={() => router.refresh()}
       />

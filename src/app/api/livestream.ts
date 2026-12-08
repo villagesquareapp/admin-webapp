@@ -59,7 +59,7 @@ export const setLiveListOverride = async (streamId: string, override: LiveListOv
     return r;
 };
 
-export const clearLiveText = async (streamId: string, field: "title" | "goal_title", reason: string) => {
+export const clearLiveText = async (streamId: string, field: LiveClearField, reason: string) => {
     const token = await getToken();
     const r = await apiPost(`livestream/${streamId}/clear`, { field, reason }, token);
     if (r.status) await revalidateCurrentPath();
