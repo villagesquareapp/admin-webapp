@@ -9,7 +9,10 @@ import { HiOutlineDotsVertical } from "react-icons/hi";
 import { FaPlus } from "react-icons/fa";
 import CardBox from "@/app/components/shared/CardBox";
 import KpiCard from "@/app/components/shared/KpiCard";
-import { getCoinOverview } from "@/app/api/coin";
+import { toast } from "sonner";
+import { getCoinOverview, reorderCoins } from "@/app/api/coin";
+import ReorderModal from "@/app/components/shared/ReorderModal";
+import { usePermissions } from "@/utils/permissions";
 import AddCoin from "./AddCoin";
 import EditCoin from "./EditCoin";
 import ChangeCoinStatus from "./ChangeCoinStatus";
@@ -31,6 +34,8 @@ const CoinCard = ({ overview }: { overview: ICoinOverview }) => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [statusCoin, setStatusCoin] = useState<ICoins | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const { can } = usePermissions();
 
   const refresh = async () => {
     const res = await getCoinOverview();
@@ -39,6 +44,16 @@ const CoinCard = ({ overview }: { overview: ICoinOverview }) => {
 
   const { totals, packages } = data;
   const hasPurchaseData = totals.total_purchases > 0;
+  const orderItems = useMemo(
+    () =>
+      packages.map((p) => ({
+        id: p.uuid,
+        label: `${full(Number(p.amount))} coins · $${p.price}`,
+        sub: [p.tag, p.status ? null : "disabled"].filter(Boolean).join(" · ") || undefined,
+        muted: !p.status,
+      })),
+    [packages],
+  );
 
   const { bestValueId, mostCoinsId } = useMemo(() => {
     let best: ICoinStat | null = null, most: ICoinStat | null = null;
@@ -65,9 +80,16 @@ const CoinCard = ({ overview }: { overview: ICoinOverview }) => {
             Recharge packages{totals.min_price > 0 ? ` · $${totals.min_price}–$${totals.max_price}` : ""}
           </p>
         </div>
-        <Button color="primary" size="sm" className="h-10" onClick={() => setIsOpen(true)}>
-          <FaPlus size={13} className="mr-2" /> Add package
-        </Button>
+        <div className="flex items-center gap-2">
+          {can("finance.manage") && (
+            <Button color="light" size="sm" className="h-10" onClick={() => setOrdering(true)}>
+              <Icon icon="solar:sort-vertical-linear" height={16} className="mr-1.5" /> Order
+            </Button>
+          )}
+          <Button color="primary" size="sm" className="h-10" onClick={() => setIsOpen(true)}>
+            <FaPlus size={13} className="mr-2" /> Add package
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -128,6 +150,8 @@ const CoinCard = ({ overview }: { overview: ICoinOverview }) => {
                 </div>
               )}
 
+              {c.description && <p className="text-xs text-darklink mt-2 line-clamp-2">{c.description}</p>}
+
               {c.in_app_purchase_id && (
                 <p className="text-[10px] font-mono text-darklink truncate mt-2" title={c.in_app_purchase_id}>{c.in_app_purchase_id}</p>
               )}
@@ -140,6 +164,23 @@ const CoinCard = ({ overview }: { overview: ICoinOverview }) => {
       {editModalOpen && editingCoin && (
         <EditCoin isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingCoin(null); }} coin={editingCoin} onCoinUpdated={refresh} />
       )}
+      <ReorderModal
+        open={ordering}
+        title="Coin pack order"
+        hint="The order of Get Coins in the app, first to last."
+        items={orderItems}
+        onClose={() => setOrdering(false)}
+        onSave={async (ids) => {
+          const res = await reorderCoins(ids);
+          if (!res?.status) {
+            toast.error(res?.message || "The order wasn't saved");
+            return false;
+          }
+          toast.success("Coin pack order saved");
+          await refresh();
+          return true;
+        }}
+      />
       {statusModalOpen && (
         <ChangeCoinStatus isOpen={statusModalOpen} onClose={() => setStatusModalOpen(false)} coin={statusCoin} refreshCoins={refresh} />
       )}
