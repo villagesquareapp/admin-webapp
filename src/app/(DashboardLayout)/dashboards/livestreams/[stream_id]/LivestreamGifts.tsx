@@ -6,7 +6,7 @@ import { Spinner } from "flowbite-react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import CardBox from "@/app/components/shared/CardBox";
-import { Button } from "@/app/components/shared/Button";
+import { CardPager } from "@/app/components/shared/CardPager";
 import { getLivestreamGifts } from "@/app/api/livestream";
 import { PersonCell } from "../../meetings/meetingsUi";
 
@@ -153,19 +153,7 @@ const LivestreamGifts = ({ streamId }: { streamId: string }) => {
             ))}
           </div>
         ) : <p className="text-sm text-darklink py-2">No gifts in this live.</p>}
-        {lastPage > 1 && (
-          <div className="flex items-center justify-end gap-2 mt-4 text-sm">
-            <Button size="xs" color="light" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
-              Previous
-            </Button>
-            <span className="tabular-nums">
-              {page} / {lastPage}
-            </span>
-            <Button size="xs" color="light" disabled={page >= lastPage || loading} onClick={() => setPage(page + 1)}>
-              Next
-            </Button>
-          </div>
-        )}
+        <CardPager page={page} last={lastPage} busy={loading} onPage={setPage} />
       </CardBox>
     </div>
   );

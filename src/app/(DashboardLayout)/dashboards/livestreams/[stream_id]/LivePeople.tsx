@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Spinner, TextInput } from "flowbite-react";
 import { Icon } from "@iconify/react";
 import CardBox from "@/app/components/shared/CardBox";
 import { Button } from "@/app/components/shared/Button";
-import { findLivePerson } from "@/app/api/livestream";
+import { CardPager, usePagedList } from "@/app/components/shared/CardPager";
+import { findLivePerson, getStageHistory } from "@/app/api/livestream";
 import { PersonCell } from "../../meetings/meetingsUi";
+import { at } from "../../live-money/livePlayUi";
 import { PersonAction, PersonActionModal } from "../livestreamUi";
 
 export const REMOVAL_LABEL: Record<LiveRemovalReason, { label: string; tone: string }> = {
@@ -130,11 +132,70 @@ const PersonFinder = ({ streamId, running }: { streamId: string; running: boolea
   );
 };
 
-// The People tab: find someone and act on them.
+const PAGE = 20;
+
+export const actorName = (a: ILiveActor | null) => {
+  if (!a) return "—";
+  if (a.kind === "staff") return `${a.name || "Staff"} (staff)`;
+  return a.username ? `@${a.username}` : a.name || `${a.uuid.slice(0, 8)}…`;
+};
+
+const STAGE_KIND: Record<LiveStageKind, { label: string; tone: string }> = {
+  joined: { label: "Came on", tone: "bg-lightsuccess text-success" },
+  left: { label: "Left", tone: NEUTRAL },
+  not_joining: { label: "Not joining", tone: NEUTRAL },
+  removed: { label: "Moved off", tone: "bg-lighterror text-error" },
+  seat_expired: { label: "Seat expired", tone: "bg-lightwarning text-warning" },
+  reconnecting: { label: "Reconnecting", tone: "bg-lightinfo text-info" },
+  back: { label: "Back", tone: "bg-lightsuccess text-success" },
+};
+
+// Who came on and off the stage, newest first.
+const StageHistory = ({ streamId }: { streamId: string }) => {
+  const fetcher = useCallback((page: number) => getStageHistory(streamId, page, PAGE), [streamId]);
+  const { page, setPage, data, busy } = usePagedList<ILiveStageEvent>(fetcher);
+  return (
+    <CardBox>
+      <div className="flex items-center justify-between gap-2">
+        <h5 className="card-title">Stage history{data?.total ? ` · ${data.total}` : ""}</h5>
+        {busy && <Spinner size="sm" />}
+      </div>
+      {data?.data.length ? (
+        <div className={`flex flex-col divide-y divide-border dark:divide-darkborder ${busy ? "opacity-60" : ""}`}>
+          {data.data.map((e) => {
+            const kind = STAGE_KIND[e.kind] ?? { label: e.kind.replace(/_/g, " "), tone: NEUTRAL };
+            const self = !!e.by && e.by.uuid === e.user?.uuid;
+            return (
+              <div key={e.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <PersonCell person={e.user} />
+                </div>
+                <div className="min-w-0 flex-1 text-xs">
+                  <span className={`${chip} ${kind.tone}`}>{kind.label}</span>
+                  {e.by && !self && <p className="text-darklink mt-1 truncate">By {actorName(e.by)}</p>}
+                  {e.reason && <p className="text-darklink truncate" title={e.reason}>“{e.reason}”</p>}
+                </div>
+                <span className="text-xs text-darklink shrink-0 tabular-nums">{at(e.created_at, "MMM d, h:mm:ss a")}</span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        !busy && <p className="text-sm text-darklink py-2">Nobody came on or off the stage.</p>
+      )}
+      <CardPager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
+    </CardBox>
+  );
+};
+
+// The People tab: find someone and act on them, and what happened on the stage.
 const LivePeople = ({ streamId, running }: { streamId: string; running: boolean }) => (
   <div className="grid grid-cols-12 gap-5 items-start">
     <div className="col-span-12 lg:col-span-5 flex flex-col gap-5">
       <PersonFinder streamId={streamId} running={running} />
+    </div>
+    <div className="col-span-12 lg:col-span-7 flex flex-col gap-5">
+      <StageHistory streamId={streamId} />
     </div>
   </div>
 );

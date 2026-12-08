@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
@@ -8,7 +8,7 @@ import { Select, Spinner } from "flowbite-react";
 import { toast } from "sonner";
 import CardBox from "@/app/components/shared/CardBox";
 import ReasonModal from "@/app/components/shared/ReasonModal";
-import { Button } from "@/app/components/shared/Button";
+import { CardPager, usePagedList } from "@/app/components/shared/CardPager";
 import { usePhotoViewer } from "@/app/components/shared/PhotoViewer";
 import { usePermissions } from "@/utils/permissions";
 import { getReceiptAnswers, getReceiptWinners, returnGiveawayHold } from "@/app/api/live-play";
@@ -67,45 +67,13 @@ const Options = ({ options, right, counts }: { options: ILivePlayOption[]; right
   </div>
 );
 
-const Pager = ({ page, last, busy, onPage }: { page: number; last: number; busy: boolean; onPage: (p: number) => void }) =>
-  last > 1 ? (
-    <div className="flex items-center justify-end gap-2 mt-3 text-sm">
-      <Button size="xs" color="light" disabled={page <= 1 || busy} onClick={() => onPage(page - 1)}>
-        Previous
-      </Button>
-      <span className="tabular-nums">
-        {page} / {last}
-      </span>
-      <Button size="xs" color="light" disabled={page >= last || busy} onClick={() => onPage(page + 1)}>
-        Next
-      </Button>
-    </div>
-  ) : null;
-
-function usePaged<T>(fetcher: (page: number) => Promise<{ status: boolean; message?: string; data?: IPaginatedResponse<T> }>) {
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<IPaginatedResponse<T> | null>(null);
-  const [busy, setBusy] = useState(true);
-  const load = useCallback(async () => {
-    setBusy(true);
-    const res = await fetcher(page);
-    if (res?.status && res.data) setData(res.data);
-    else toast.error(res?.message || "Couldn't load the list");
-    setBusy(false);
-  }, [fetcher, page]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  return { page, setPage, data, busy, reload: load };
-}
-
 const Answers = ({ r }: { r: ILivePlayReceipt }) => {
   const [question, setQuestion] = useState("");
   const fetcher = useCallback(
     (page: number) => getReceiptAnswers(r.kind, r.id, page, PAGE, question || undefined),
     [r.kind, r.id, question]
   );
-  const { page, setPage, data, busy } = usePaged<ILivePlayAnswer>(fetcher);
+  const { page, setPage, data, busy } = usePagedList<ILivePlayAnswer>(fetcher);
   const asked = (r.questions ?? []).filter((q) => q.kind === "question" || q.kind === "verdict" || q.kind === "call");
   return (
     <CardBox>
@@ -162,14 +130,14 @@ const Answers = ({ r }: { r: ILivePlayReceipt }) => {
       ) : (
         !busy && <p className="text-sm text-darklink py-2">Nobody answered.</p>
       )}
-      <Pager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
+      <CardPager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
     </CardBox>
   );
 };
 
 const Winners = ({ r, canReverse }: { r: ILivePlayReceipt; canReverse: boolean }) => {
   const fetcher = useCallback((page: number) => getReceiptWinners(r.kind, r.id, page, PAGE), [r.kind, r.id]);
-  const { page, setPage, data, busy, reload } = usePaged<ILivePlayAward>(fetcher);
+  const { page, setPage, data, busy, reload } = usePagedList<ILivePlayAward>(fetcher);
   const [reversing, setReversing] = useState<ILivePlayAward | null>(null);
   return (
     <CardBox>
@@ -186,7 +154,7 @@ const Winners = ({ r, canReverse }: { r: ILivePlayReceipt; canReverse: boolean }
       ) : (
         !busy && <p className="text-sm text-darklink py-2">Nobody won a prize.</p>
       )}
-      <Pager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
+      <CardPager page={page} last={data?.last_page || 1} busy={busy} onPage={setPage} />
       <ReverseModal award={reversing} onClose={() => setReversing(null)} onDone={reload} />
     </CardBox>
   );

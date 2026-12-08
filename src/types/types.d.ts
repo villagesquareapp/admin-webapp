@@ -1061,6 +1061,22 @@ interface ILivePersonLookup {
   watching: boolean | null;
 }
 
+// Who did something on a live: staff, a person in the app, or an id neither knows.
+type ILiveActor =
+  | { kind: "staff"; uuid: string; name: string | null }
+  | ({ kind: "user" | "unknown" } & ILivestreamPerson);
+
+type LiveStageKind = "joined" | "left" | "not_joining" | "removed" | "seat_expired" | "reconnecting" | "back";
+
+interface ILiveStageEvent {
+  id: string;
+  user: ILiveActor | null;
+  kind: LiveStageKind;
+  by: ILiveActor | null;
+  reason: string | null;
+  created_at: string;
+}
+
 // removed: the host removed them; blocked: the host blocked them; staff: VillageSquare.
 type LiveRemovalReason = "removed" | "blocked" | "staff";
 
