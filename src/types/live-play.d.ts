@@ -235,6 +235,8 @@ interface ILivePlayHold {
 
 interface ILivePlayHoldsPage extends IPaginatedResponse<ILivePlayHold> {
   state: string;
+  // Set when the list covers only the last this-many days.
+  window_days: number | null;
   summary: {
     open: { count: number; coins: number };
     stuck: { count: number; coins: number; oldest_at: string | null };
@@ -317,6 +319,7 @@ interface ILivePlayAsk extends ILivePlaySponsorBase {
 interface ILivePlaySponsorsPage<T> extends IPaginatedResponse<T> {
   kind: "offers" | "asks";
   pair_rule: { days: number; times: number };
+  window_days: number | null;
 }
 
 interface ILivePlayPairs {

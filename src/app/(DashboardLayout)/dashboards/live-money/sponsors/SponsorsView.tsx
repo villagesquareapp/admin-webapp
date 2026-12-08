@@ -42,6 +42,9 @@ const FLAGGED = {
   ],
 };
 
+const lastDays = (data: { window_days: number | null }) => (data.window_days ? `, last ${data.window_days} days` : "");
+
+// pair_times counts the pair's sponsorships in the week up to this offer or ask.
 const Pair = ({ s }: { s: ILivePlaySponsorBase }) => (
   <div className="flex flex-col gap-1.5">
     <PersonCell person={s.sponsor} sub={`Sponsor ${handle(s.sponsor)}`} />
@@ -49,7 +52,7 @@ const Pair = ({ s }: { s: ILivePlaySponsorBase }) => (
       for host {handle(s.host)}
       {s.repeated_pair && (
         <span className="ms-1">
-          <Chip label={`${s.pair_times}× this week`} tone="bg-lighterror text-error" />
+          <Chip label={`${s.pair_times}× that week`} tone="bg-lighterror text-error" />
         </span>
       )}
     </p>
@@ -145,7 +148,7 @@ export const OffersTable = ({
       pageSize={limit}
       dense
       compactTitle
-      tableTitle={`Offers · ${coins(data.total ?? 0)}`}
+      tableTitle={`Offers${lastDays(data)} · ${coins(data.total ?? 0)}`}
       filterDropdowns={[{ label: "Status", key: "status", options: options(OFFER_STATUS) }, FLAGGED]}
       extraButtons={<Toolbar />}
     />
@@ -217,7 +220,7 @@ export const AsksTable = ({
       pageSize={limit}
       dense
       compactTitle
-      tableTitle={`Asks · ${coins(data.total ?? 0)}`}
+      tableTitle={`Asks${lastDays(data)} · ${coins(data.total ?? 0)}`}
       filterDropdowns={[{ label: "Status", key: "status", options: options(ASK_STATUS) }, FLAGGED]}
       extraButtons={<Toolbar />}
     />

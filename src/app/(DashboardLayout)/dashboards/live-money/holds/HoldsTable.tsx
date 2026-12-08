@@ -172,7 +172,9 @@ const HoldsTable = ({
         pageSize={limit}
         dense
         compactTitle
-        tableTitle={STATES.find((s) => s.value === (data.state === "open" ? "" : data.state))?.label ?? "Holds"}
+        tableTitle={`${STATES.find((s) => s.value === (data.state === "open" ? "" : data.state))?.label ?? "Holds"}${
+          data.window_days ? `, last ${data.window_days} days` : ""
+        }`}
         filterDropdowns={[{ label: "State", key: "state", options: STATES }]}
         extraButtons={
           <>
