@@ -11,7 +11,7 @@ import ReasonModal from "@/app/components/shared/ReasonModal";
 import { CardPager, usePagedList } from "@/app/components/shared/CardPager";
 import { usePhotoViewer } from "@/app/components/shared/PhotoViewer";
 import { usePermissions } from "@/utils/permissions";
-import { getReceiptAnswers, getReceiptWinners, returnGiveawayHold } from "@/app/api/live-play";
+import { getReceiptAnswers, getReceiptWinners, hideGameContent, returnGiveawayHold } from "@/app/api/live-play";
 import { PersonCell } from "../../../../meetings/meetingsUi";
 import {
   at,
@@ -38,6 +38,11 @@ const Fact = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <div className="text-sm font-semibold mt-0.5 break-words">{value}</div>
   </div>
 );
+
+type HideTarget = { field: "photo" | "text"; roundId?: string; subject: string };
+
+// Rounds whose text the host wrote (lyric lines always are).
+const isHostText = (q: NonNullable<ILivePlayReceipt["questions"]>[number]) => q.written_by === "host" && !!(q.line || q.text);
 
 const WrittenBy = ({ by }: { by: "host" | "pack" | null | undefined }) =>
   by === "host" ? (
@@ -160,18 +165,39 @@ const Winners = ({ r, canReverse }: { r: ILivePlayReceipt; canReverse: boolean }
   );
 };
 
-const HostContent = ({ r }: { r: ILivePlayReceipt }) => {
+// Hidden or removed by staff, from the staff log.
+const HiddenChip = ({ h, label }: { h: ILivePlayHidden; label: string }) => (
+  <span title={at(h.at)}>
+    <Chip label={`${label}${h.by?.name ? ` by ${h.by.name}` : ""}`} tone="bg-lightgray text-darklink dark:bg-dark" />
+  </span>
+);
+
+const HostContent = ({ r, onHide }: { r: ILivePlayReceipt; onHide?: (h: HideTarget) => void }) => {
   const c = r.host_content;
   const photo = c?.item?.photo_url;
   const photos = useMemo(() => (photo ? [{ key: "item", title: c?.item?.name || "Guess the price", url: photo }] : []), [photo, c?.item?.name]);
   const { open, viewer } = usePhotoViewer(photos, { title: "Guess the price photo" });
   if (!c || (!c.item && !c.matter && !c.tale_title)) return null;
+  const photoHidden = r.staff_hidden?.find((h) => h.field === "photo");
   return (
     <CardBox>
-      <h5 className="card-title mb-1">What the host showed</h5>
-      <p className="text-[11px] text-darklink mb-3">
-        View only: the main API has no route to take this down yet. To remove it, end the live or report the host.
-      </p>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <h5 className="card-title">What the host showed</h5>
+        {photoHidden ? (
+          <HiddenChip h={photoHidden} label="Photo hidden" />
+        ) : (
+          photo &&
+          r.type === "guess_price" &&
+          onHide && (
+            <button
+              onClick={() => onHide({ field: "photo", subject: c.item?.name || "Guess the price photo" })}
+              className="text-xs font-semibold bg-lighterror text-error px-2.5 py-1 rounded-md"
+            >
+              Hide photo
+            </button>
+          )
+        )}
+      </div>
       {c.item && (
         <div className="flex gap-3 items-start">
           {photo ? (
@@ -215,6 +241,7 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
   const router = useRouter();
   const { can } = usePermissions();
   const [returning, setReturning] = useState(false);
+  const [hiding, setHiding] = useState<HideTarget | null>(null);
 
   if (!r) {
     return (
@@ -229,6 +256,11 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
 
   const m = r.money;
   const finance = can("finance.manage");
+  const canModerate = can("content.manage") && r.kind === "game";
+  const hides = r.staff_hidden ?? [];
+  const allTextHidden = hides.find((h) => h.field === "text" && !h.round_id);
+  const roundHidden = (id: string) => hides.find((h) => h.field === "text" && h.round_id === id);
+  const hostWritten = (r.questions ?? []).filter((q) => isHostText(q) && !roundHidden(q.id));
   const live = r.livestream;
   const title = `${kindText({ kind: r.kind, type: r.type, mode: r.mode })} receipt`;
 
@@ -304,7 +336,22 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
 
           {r.kind === "game" && (
             <CardBox>
-              <h5 className="card-title mb-2">Questions</h5>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h5 className="card-title">Questions</h5>
+                {allTextHidden ? (
+                  <HiddenChip h={allTextHidden} label="Host text removed" />
+                ) : (
+                  canModerate &&
+                  hostWritten.length > 0 && (
+                    <button
+                      onClick={() => setHiding({ field: "text", subject: `${hostWritten.length} host-written round${hostWritten.length === 1 ? "" : "s"}` })}
+                      className="text-xs font-semibold bg-lighterror text-error px-2.5 py-1 rounded-md"
+                    >
+                      Remove all host text
+                    </button>
+                  )
+                )}
+              </div>
               {r.questions?.length ? (
                 <div className="flex flex-col divide-y divide-border dark:divide-darkborder">
                   {r.questions.map((q) => (
@@ -318,6 +365,20 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
                         <div className="flex items-center gap-1.5 shrink-0">
                           <WrittenBy by={q.written_by} />
                           <Chip label={q.status} tone="bg-lightgray text-darklink dark:bg-dark capitalize" />
+                          {roundHidden(q.id) ? (
+                            <HiddenChip h={roundHidden(q.id)!} label="Text removed" />
+                          ) : (
+                            canModerate &&
+                            !allTextHidden &&
+                            isHostText(q) && (
+                              <button
+                                onClick={() => setHiding({ field: "text", roundId: q.id, subject: q.line || q.text || "" })}
+                                className="text-[11px] font-semibold text-error border border-error/40 px-2 py-0.5 rounded-md"
+                              >
+                                Remove text
+                              </button>
+                            )
+                          )}
                         </div>
                       </div>
                       {q.line && q.text && q.text !== q.line && <p className="text-xs text-darklink mt-0.5">{q.text}</p>}
@@ -335,7 +396,7 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
             </CardBox>
           )}
 
-          <HostContent r={r} />
+          <HostContent r={r} onHide={canModerate ? setHiding : undefined} />
           <Answers r={r} />
         </div>
 
@@ -386,6 +447,28 @@ const ReceiptContent = ({ receipt: r, message }: { receipt: ILivePlayReceipt | n
           <Winners r={r} canReverse={finance} />
         </div>
       </div>
+
+      <ReasonModal
+        open={!!hiding}
+        title={hiding?.field === "photo" ? "Hide this photo?" : hiding?.roundId ? "Remove this round's text?" : "Remove all host text?"}
+        subject={hiding?.subject}
+        text="It's taken down in the app and the live is told. Your reason goes in the staff log."
+        confirmLabel={hiding?.field === "photo" ? "Hide photo" : "Remove text"}
+        icon="solar:eye-closed-bold-duotone"
+        placeholder="Why? (3 to 200 characters)"
+        maxLength={200}
+        onClose={() => setHiding(null)}
+        onConfirm={async (reason) => {
+          if (!hiding) return;
+          const res = await hideGameContent(r.id, hiding.field, reason, hiding.roundId);
+          if (!res?.status) {
+            toast.error(res?.message || "It wasn't hidden");
+            return false;
+          }
+          toast.success(hiding.field === "photo" ? "Photo hidden" : "Text removed");
+          router.refresh();
+        }}
+      />
 
       <ReasonModal
         open={returning}

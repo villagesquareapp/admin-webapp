@@ -11,8 +11,8 @@ import {
   setLiveListOverride,
 } from "@/app/api/livestream";
 
-// Off until the main API has POST internal/livestreams/:uuid/clear.
-export const CLEAR_LIVE_TEXT_ENABLED = false;
+// The main API's clear route takes title and goal_title (since PR #271).
+export const CLEAR_LIVE_TEXT_ENABLED = true;
 
 export const PLACEMENT: Record<LiveListOverride, { label: string; action: string; text: string; tone: string; icon: string }> = {
   pin: {

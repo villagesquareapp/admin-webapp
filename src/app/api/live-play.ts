@@ -44,6 +44,15 @@ export const getGiveawayHolds = async (filters: { state?: string; user?: string;
 export const returnGiveawayHold = async (id: string, reason: string) =>
   apiPost<{ id: string; returned_now: boolean }>(`live-play/money/holds/${encodeURIComponent(id)}/return`, { reason }, await getToken());
 
+// Content staff: hide a Guess the price photo, or remove host-written text
+// from one round (roundId) or from every round.
+export const hideGameContent = async (gameId: string, field: "photo" | "text", reason: string, roundId?: string) =>
+  apiPost<{ id: string; field: string; round_id: string | null; hidden: unknown }>(
+    `live-play/games/${encodeURIComponent(gameId)}/hide`,
+    { field, reason, ...(roundId ? { round_id: roundId } : {}) },
+    await getToken()
+  );
+
 export const getGamePayouts = async (
   filters: { user?: string; live?: string; status?: string; reversed?: string },
   page = 1,

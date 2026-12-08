@@ -133,6 +133,8 @@ interface ILivePlayReceipt {
     tale_title: string | null;
     pack_id: string | null;
   };
+  // Games: what staff hid (the photo, one round's text, or all text when round_id is null).
+  staff_hidden?: ILivePlayHidden[];
   // Fair share
   mode?: string;
   question?: {
@@ -381,4 +383,11 @@ interface IPackQuestion {
 
 interface IQuestionPackDetail extends Omit<IQuestionPack, "questions"> {
   questions: IPackQuestion[];
+}
+
+interface ILivePlayHidden {
+  field: "photo" | "text";
+  round_id: string | null;
+  by: { uuid: string; name: string | null } | null;
+  at: string;
 }
