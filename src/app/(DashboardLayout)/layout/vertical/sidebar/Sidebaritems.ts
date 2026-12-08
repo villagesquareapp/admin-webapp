@@ -217,6 +217,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Treasury & Wallets", icon: "solar:wallet-money-line-duotone", id: uniqueId(), url: "/dashboards/wallets" },
               { name: "Payout Holds", icon: "solar:shield-warning-line-duotone", id: uniqueId(), url: "/dashboards/payout-holds" },
               { name: "Ledger", icon: "solar:book-2-line-duotone", id: uniqueId(), url: "/dashboards/ledger" },
+              { name: "Giveaway Holds", icon: "solar:lock-keyhole-line-duotone", id: uniqueId(), url: "/dashboards/live-money/holds" },
             ],
           },
           {
