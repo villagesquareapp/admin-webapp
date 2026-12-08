@@ -33,17 +33,22 @@ const HostChip = () => (
   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightprimary text-primary shrink-0">Host</span>
 );
 
-// Read-only: gifts sent in this live, from gifting.user_gifts.
+// Read-only: gifts sent in this live, from gifting.user_gifts. The totals
+// and rankings come with page 1 and are kept while paging.
 const LivestreamGifts = ({ streamId }: { streamId: string }) => {
-  const [data, setData] = useState<ILivestreamGifts | null>(null);
+  const [summary, setSummary] = useState<ILivestreamGiftSummary | null>(null);
+  const [gifts, setGifts] = useState<ILivestreamGifts["gifts"] | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     const res = await getLivestreamGifts(streamId, page, LIMIT);
-    if (res?.status && res.data) setData(res.data);
-    else toast.error(res?.message || "Couldn't load the gifts");
+    if (res?.status && res.data) {
+      const { totals, top_gifters, receivers, gifts: list } = res.data;
+      if (totals && top_gifters && receivers) setSummary({ totals, top_gifters, receivers });
+      setGifts(list);
+    } else toast.error(res?.message || "Couldn't load the gifts");
     setLoading(false);
   }, [streamId, page]);
 
@@ -51,7 +56,7 @@ const LivestreamGifts = ({ streamId }: { streamId: string }) => {
     load();
   }, [load]);
 
-  if (!data) {
+  if (!summary || !gifts) {
     return (
       <CardBox>
         <div className="flex justify-center py-10">{loading ? <Spinner /> : <p className="text-sm text-darklink">No gift data.</p>}</div>
@@ -59,7 +64,7 @@ const LivestreamGifts = ({ streamId }: { streamId: string }) => {
     );
   }
 
-  const { totals, top_gifters, receivers, gifts } = data;
+  const { totals, top_gifters, receivers } = summary;
   const lastPage = gifts.last_page || 1;
 
   return (
@@ -70,7 +75,7 @@ const LivestreamGifts = ({ streamId }: { streamId: string }) => {
           <Total label="From viewers" t={totals.from_viewers} />
           <Total label="From the host" t={totals.from_host} note="to co-hosts" />
           <div className="rounded-xl border border-ld p-3 text-[11px] text-darklink flex items-center">
-            Coins are at today&apos;s gift prices; the stream&apos;s Diamonds and Cowries count host gifts too.
+            Coins are at each gift&apos;s price when sent (today&apos;s for older gifts); the stream&apos;s Diamonds and Cowries count host gifts too.
           </div>
         </div>
       </CardBox>

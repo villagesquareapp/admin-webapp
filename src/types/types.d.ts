@@ -1115,7 +1115,7 @@ interface ILivestreamGiftTotals {
   coins: number;
 }
 
-interface ILivestreamGifts {
+interface ILivestreamGiftSummary {
   totals: ILivestreamGiftTotals & {
     senders: number;
     from_viewers: ILivestreamGiftTotals;
@@ -1123,6 +1123,10 @@ interface ILivestreamGifts {
   };
   top_gifters: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean })[];
   receivers: (ILivestreamGiftTotals & { user: ILivestreamPerson; is_host: boolean; from_host: ILivestreamGiftTotals })[];
+}
+
+// Page 1 carries the summary too; later pages only the gifts.
+type ILivestreamGifts = Partial<ILivestreamGiftSummary> & {
   gifts: IPaginatedResponse<{
     id: number;
     sender: ILivestreamPerson;
@@ -1131,7 +1135,7 @@ interface ILivestreamGifts {
     gift: { uuid: string; name: string | null; icon: string | null; value: number };
     created_at: string;
   }>;
-}
+};
 
 interface ILivestreamStatusList {
   name: string;
