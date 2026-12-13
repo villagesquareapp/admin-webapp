@@ -28,6 +28,20 @@ export const CATEGORY_LABEL: Record<string, string> = {
   giveaway_won: "Giveaway won",
   sponsor_fee: "Sponsor fee (10%)",
   payout_reversal: "Payout reversed",
+  market_promotion: "Marketsquare Promote",
+  purse_topup: "Purse: money added",
+  purse_pay_into_hold: "Purse: paid into hold",
+  purse_release: "Purse: released to seller",
+  purse_refund: "Purse: refund",
+  purse_commission: "Purse: commission",
+  purse_withdrawal: "Purse: withdrawal",
+  purse_withdrawal_fee: "Purse: withdrawal fee",
+  purse_withdrawal_return: "Purse: withdrawal returned",
+  purse_deposit_hold: "Purse: bid deposit held",
+  purse_deposit_release: "Purse: bid deposit released",
+  purse_deposit_forfeit: "Purse: bid deposit kept",
+  purse_sent_back: "Purse: sent back to payer",
+  purse_card_return: "Purse: card refund",
 };
 
 export const TYPE_LABEL: Record<string, string> = {
@@ -50,9 +64,12 @@ export const ACCOUNT_LABEL: Record<string, string> = {
   opening_balance_equity: "Opening balances",
   withdrawals_paid: "Payouts paid",
   giveaway_holding: "Giveaway holding",
+  purse: "Purse",
+  purse_hold: "Purse on hold",
+  purse_clearing: "Purse clearing (payment partner)",
 };
 
-export const CURRENCY_UNIT: Record<string, string> = { vs_coin: "coins", cowry: "cowries" };
+export const CURRENCY_UNIT: Record<string, string> = { vs_coin: "coins", cowry: "cowries", ngn: "naira" };
 
 const STATUS_TONE: Record<string, string> = {
   active: "bg-lightsuccess text-success",
@@ -73,6 +90,7 @@ export const StatusChip = ({ status }: { status?: string | null }) => (
 export const amount = (value?: string | number | null, currency?: string) => {
   const n = Number(value ?? 0);
   const text = new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(n);
+  if (currency === "ngn") return `₦${text}`;
   return currency ? `${text} ${CURRENCY_UNIT[currency] ?? currency}` : text;
 };
 
