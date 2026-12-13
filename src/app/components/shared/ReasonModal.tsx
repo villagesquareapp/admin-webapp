@@ -25,6 +25,8 @@ const ReasonModal = ({
   icon = "solar:danger-triangle-bold-duotone",
   placeholder = "Why? This goes in the staff log.",
   needsReason = true,
+  // Shows the box but lets it stay empty.
+  optionalReason = false,
   maxLength = 500,
   onClose,
   onConfirm,
@@ -38,6 +40,7 @@ const ReasonModal = ({
   icon?: string;
   placeholder?: string;
   needsReason?: boolean;
+  optionalReason?: boolean;
   maxLength?: number;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<boolean | void>;
@@ -50,7 +53,7 @@ const ReasonModal = ({
   }, [open]);
 
   const submit = async () => {
-    if (needsReason && reason.trim().length < 3) {
+    if (needsReason && !optionalReason && reason.trim().length < 3) {
       toast.error("Add a short reason");
       return;
     }

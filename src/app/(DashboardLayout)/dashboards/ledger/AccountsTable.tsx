@@ -28,9 +28,10 @@ const FILTERS = [
     label: "Currency",
     key: "currency_type",
     options: [
-      { value: "", label: "Coins and cowries" },
+      { value: "", label: "Every currency" },
       { value: "vs_coin", label: "Coins" },
       { value: "cowry", label: "Cowries" },
+      { value: "ngn", label: "Naira (Purse)" },
     ],
   },
   {
