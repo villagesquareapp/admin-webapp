@@ -20,6 +20,44 @@ const Row = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
+// Live games and Fair share: what they gave away, won, have held now, paid
+// as a sponsor and earned as a host from sponsors' 10%.
+const LiveGiveaways = ({ g, userId }: { g: NonNullable<IUserWallet["live_giveaways"]>; userId: string }) => {
+  const any = Object.values(g).some((n) => typeof n === "number" && n > 0);
+  return (
+    <div className="mt-3 border-t border-dashed border-border dark:border-darkborder pt-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-darklink">Live games and Fair share</p>
+        {any && (
+          <Link href={`/dashboards/live-money/receipts?user=${userId}`} className="text-[11px] font-semibold text-primary">
+            Receipts
+          </Link>
+        )}
+      </div>
+      {any ? (
+        <>
+          <Row label="Given away" value={`${coins(g.given_away_coins)} Coins`} />
+          <Row label="Won as Coins" value={`${coins(g.won_coins)} Coins`} />
+          <Row label="Won as Cowries" value={`${coins(g.won_cowries)} · ${usd(g.won_cowries_usd)}`} />
+          <Row label="Held now" value={`${coins(g.held_now_coins)} Coins`} />
+          <Row label="Paid as a sponsor" value={g.sponsor_paid_coins == null ? "—" : `${coins(g.sponsor_paid_coins)} Coins`} />
+          <Row label="10% earned from sponsors" value={`${coins(g.sponsor_fee_earned_cowries)} · ${usd(g.sponsor_fee_earned_usd)}`} />
+          {(g.taken_back_coins > 0 || g.taken_back_cowries > 0) && (
+            <Row
+              label="Taken back by staff"
+              value={[g.taken_back_coins ? `${coins(g.taken_back_coins)} Coins` : "", g.taken_back_cowries ? `${coins(g.taken_back_cowries)} Cowries` : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          )}
+        </>
+      ) : (
+        <p className="text-sm text-darklink py-1">Nothing yet.</p>
+      )}
+    </div>
+  );
+};
+
 // Ledger balances and history for Finance; hidden for roles without it.
 const UserWalletCard = ({ userId, username }: { userId: string; username: string }) => {
   const { can } = usePermissions();
@@ -95,6 +133,8 @@ const UserWalletCard = ({ userId, username }: { userId: string; username: string
               {t.in_payout_usd > 0 && <Row label="Payout on its way" value={usd(t.in_payout_usd)} />}
             </div>
           )}
+
+          {wallet.live_giveaways && <LiveGiveaways g={wallet.live_giveaways} userId={userId} />}
 
           <div className="mt-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-darklink mb-1.5">Added by staff</p>

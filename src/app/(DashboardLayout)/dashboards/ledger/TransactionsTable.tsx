@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryNavigation } from "@/app/context/queryNavigation";
 import { Drawer } from "flowbite-react";
@@ -36,6 +37,57 @@ const FILTERS = [
 // the payout queue), and never a reversal.
 const canReverse = (t: ILedgerTransaction) =>
   t.transaction_type === "purchase" && (t.transaction_status ?? "success") === "success" && !t.reversal_of;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A live game or Fair share line: its receipt, the game or share-out, or the
+// hold it came from.
+const playLink = (key: string, value: unknown, meta?: Record<string, unknown> | null) => {
+  if (key === "receipt" && value && typeof value === "object") {
+    const r = value as { kind?: string; id?: string };
+    if ((r.kind === "game" || r.kind === "fair_share") && r.id && UUID.test(r.id)) return `/dashboards/live-money/receipts/${r.kind}/${r.id}`;
+  }
+  const text = String(value);
+  if (key === "source_id" && UUID.test(text) && (meta?.source === "game" || meta?.source === "share_out")) {
+    return `/dashboards/live-money/receipts/${meta.source === "game" ? "game" : "fair_share"}/${text}`;
+  }
+  if (key === "hold_id" && UUID.test(text)) return `/dashboards/live-money/holds?state=all&live=${String(meta?.livestream_id ?? "")}`;
+  return null;
+};
+
+// What the line was for (live, gift, game…). A live's id opens its Admin page,
+// a game or Fair share its receipt.
+const Metadata = ({ meta }: { meta?: Record<string, unknown> | null }) => {
+  const rows = Object.entries(meta ?? {}).filter(([, v]) => v !== null && v !== undefined && v !== "");
+  if (!rows.length) return null;
+  const inLive = meta?.service_type === "livestream";
+  return (
+    <div>
+      <p className="text-sm font-semibold mb-2">Details</p>
+      <dl className="rounded-xl border border-ld divide-y divide-border dark:divide-darkborder text-xs">
+        {rows.map(([key, value]) => {
+          const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+          const live = (key === "livestream_id" || (key === "service_id" && inLive)) && UUID.test(text);
+          const href = live ? `/dashboards/livestreams/${text}` : playLink(key, value, meta);
+          return (
+            <div key={key} className="flex items-start justify-between gap-3 px-3 py-2">
+              <dt className="text-darklink shrink-0">{key.replace(/_/g, " ")}</dt>
+              <dd className="font-mono text-right break-all">
+                {href ? (
+                  <Link href={href} className="text-primary hover:underline">
+                    {key === "receipt" ? "Open the receipt" : text}
+                  </Link>
+                ) : (
+                  text
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+};
 
 const TransactionDrawer = ({ tx, onClose }: { tx: ILedgerTransaction | null; onClose: () => void }) => {
   const router = useRouter();
@@ -74,6 +126,7 @@ const TransactionDrawer = ({ tx, onClose }: { tx: ILedgerTransaction | null; onC
               </div>
             ))}
           </div>
+          <Metadata meta={tx.metadata} />
           {tx.reversal_of && (
             <p className="text-sm rounded-xl bg-lightwarning/50 dark:bg-lightwarning/10 px-3 py-2">
               Reverses transaction <span className="font-mono text-xs">{tx.reversal_of}</span>

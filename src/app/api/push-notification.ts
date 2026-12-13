@@ -33,6 +33,13 @@ export const getPushNotifications = async (
   );
 };
 
+// Running lives for "Opens: a live".
+export const getPushLives = async (search?: string) => {
+  const token = await getToken();
+  const q = search?.trim() ? `?${new URLSearchParams({ search: search.trim() })}` : "";
+  return await apiGet<IPushLive[]>(`fcm-notifications/lives${q}`, token);
+};
+
 export const getPushStats = async () => {
   const token = await getToken();
   return await apiGet<IPushStats>(`fcm-notifications/stats`, token);
