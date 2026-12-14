@@ -30,6 +30,7 @@ const ITEM_PAGE: Record<string, string> = {
   livestream: "/dashboards/livestreams/",
   marketsquare: "/dashboards/markets/products/",
   marketplace: "/dashboards/markets/products/",
+  marketsquare_store: "/dashboards/markets/shops/",
   trybe: "/dashboards/trybes/",
   "africa-talent-challenge": "/dashboards/africa-talent-challenge/applications/",
 };

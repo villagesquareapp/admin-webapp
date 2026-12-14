@@ -147,6 +147,7 @@ const ReportTableWrapper = async ({
         { value: "echo", label: "Echo" },
         { value: "livestream", label: "Live Stream" },
         { value: "marketsquare", label: "MarketSquare" },
+        { value: "marketsquare_store", label: "Marketsquare store" },
         { value: "vflix", label: "VFlix" },
         { value: "trybe", label: "Trybe" },
         { value: "africa-talent-challenge", label: "ATC" },
