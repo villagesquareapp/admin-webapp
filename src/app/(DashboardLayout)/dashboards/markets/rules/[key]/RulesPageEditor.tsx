@@ -15,11 +15,21 @@ import { at, Section } from "../../marketV2Ui";
 
 type Numbers = Record<string, Record<string, unknown>>;
 
-const PLACEHOLDER = /\{\{\s*([a-z_]+)\.([a-z_]+)\s*\}\}/g;
+// {{group.key}}, or {{group.key|time}} for minutes in words ("1 hour").
+const PLACEHOLDER = /\{\{\s*([a-z_]+)\.([a-z_]+)\s*(\|\s*time\s*)?\}\}/g;
+
+const timeInWords = (minutes: number) => {
+  if (minutes >= 60 && minutes % 60 === 0) {
+    const h = minutes / 60;
+    return `${h} hour${h === 1 ? "" : "s"}`;
+  }
+  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+};
 
 const fill = (body: string, numbers: Numbers) =>
-  body.replace(PLACEHOLDER, (all, g, k) => {
+  body.replace(PLACEHOLDER, (all, g, k, time) => {
     const v = numbers?.[g]?.[k];
+    if (typeof v === "number" && time) return timeInWords(v);
     if (typeof v === "number") return v.toLocaleString("en-NG");
     if (typeof v === "string") return v;
     return all;
@@ -28,9 +38,10 @@ const fill = (body: string, numbers: Numbers) =>
 const unknown = (body: string, numbers: Numbers) => [
   ...new Set(
     [...body.matchAll(PLACEHOLDER)]
-      .filter(
-        (m) => !["number", "string"].includes(typeof numbers?.[m[1]]?.[m[2]]),
-      )
+      .filter((m) => {
+        const t = typeof numbers?.[m[1]]?.[m[2]];
+        return m[3] ? t !== "number" : !["number", "string"].includes(t);
+      })
       .map((m) => `${m[1]}.${m[2]}`),
   ),
 ];
