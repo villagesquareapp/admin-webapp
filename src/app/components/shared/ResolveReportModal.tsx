@@ -15,7 +15,7 @@ type AccountChoice = "none" | "user_warned" | "account_restricted" | "user_suspe
 // What each reported thing supports. Hiding exists only where content can be
 // hidden without being removed; account actions need an owner (a Trybe has
 // none, and dating reports aren't wired to one yet).
-const CAN_REMOVE = ["post", "vflix", "echo", "livestream", "marketsquare", "africa-talent-challenge", "trybe"];
+const CAN_REMOVE = ["post", "vflix", "echo", "livestream", "marketsquare", "marketsquare_store", "africa-talent-challenge", "trybe"];
 const CAN_HIDE = ["post", "vflix"];
 const NO_ACCOUNT = ["trybe", "dating"];
 
@@ -25,6 +25,7 @@ const REMOVE_HINT: Record<string, string> = {
   echo: "Ends the room if it's live and removes it for everyone.",
   livestream: "Ends the stream if it's live and removes its replay.",
   marketsquare: "Takes the listing down.",
+  marketsquare_store: "Suspends the store: buyers can't open it or its listings, and the owner sees the reason.",
   "africa-talent-challenge": "Takes the application down.",
   trybe: "Suspends the Trybe; its live rooms end.",
 };

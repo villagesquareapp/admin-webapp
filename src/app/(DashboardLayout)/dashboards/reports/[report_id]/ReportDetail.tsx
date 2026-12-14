@@ -185,6 +185,11 @@ const Target = ({ target }: { target: IReportTarget | null }) => {
           Open the product page →
         </Link>
       )}
+      {target.kind === "marketsquare_store" && (
+        <Link href={`/dashboards/markets/shops/${target.uuid}`} className="text-sm text-primary font-semibold">
+          Open the store page →
+        </Link>
+      )}
       {target.kind === "africa-talent-challenge" && (
         <>
           {(target.occupation || target.votes_count != null) && (
