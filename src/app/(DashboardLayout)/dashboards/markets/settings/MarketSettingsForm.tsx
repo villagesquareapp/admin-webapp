@@ -36,6 +36,7 @@ const LABELS: Record<string, string> = {
   listing_review_on: "Every new listing waits for staff",
   one_per_person: "One store per person",
   price_drop_push: "Push price drops on saved items",
+  item_check_on: "Check listings that mention a prohibited item",
   old_app_reviews: "Show reviews from the old app",
   report_reply_working_days: "Reply to a reported review within (working days)",
   title_min: "Title at least (characters)",

@@ -597,3 +597,54 @@ interface IPurseTopupsPage extends IMarketPage<IPurseTopup> {
   status: string;
   counts: { sending_back: number; amount: number };
 }
+
+interface IMarketRuleItem {
+  id: string;
+  slug: string;
+  kind: "prohibited" | "restricted";
+  title: string;
+  description: string;
+  examples: string[];
+  keywords: string[];
+  condition: string | null;
+  law: string | null;
+  review: boolean;
+  position: number;
+  active: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+  updated_by: { uuid: string; name: string | null } | null;
+}
+
+interface IMarketRuleItems {
+  prohibited: IMarketRuleItem[];
+  restricted: IMarketRuleItem[];
+}
+
+interface IMarketRulesPageBrief {
+  key: string;
+  title: string;
+  version: number;
+  active: boolean;
+  updated_at: string | null;
+  updated_by: { uuid: string; name: string | null } | null;
+}
+
+interface IMarketRulesPage extends IMarketRulesPageBrief {
+  body: string;
+  preview: string;
+  unknown_numbers: string[];
+  versions: {
+    version: number;
+    title: string;
+    created_at: string | null;
+    created_by: { uuid: string; name: string | null } | null;
+  }[];
+}
+
+interface IMarketRulesPageVersion {
+  version: number;
+  title: string;
+  body: string;
+  created_at: string | null;
+}
