@@ -1,6 +1,6 @@
 "use server";
 
-import { apiPost, apiPut } from "@/lib/api";
+import { apiPatch, apiPost, apiPut } from "@/lib/api";
 import { baseApiCall } from "@/lib/api/base";
 import { getToken } from "@/lib/getToken";
 
@@ -59,6 +59,56 @@ export const getMarketSettings = async () => read<IMarketSettings>(`marketsquare
 
 export const saveMarketSettingsGroup = async (group: string, values: Record<string, unknown>) =>
   apiPut<IMarketSettingsGroup>(`marketsquare/settings/${id(group)}`, { values }, (await getToken()) as string);
+
+// ---- prohibited items and rules pages ----
+export const getRuleItems = async (filters: Params = {}) =>
+  read<IMarketRuleItems>(`marketsquare/rules/items${query(filters)}`);
+
+export const addRuleItem = async (body: Partial<IMarketRuleItem>) =>
+  post<IMarketRuleItem>(`marketsquare/rules/items`, body);
+
+export const saveRuleItem = async (
+  itemId: string,
+  body: Partial<IMarketRuleItem>,
+) =>
+  apiPatch<IMarketRuleItem>(
+    `marketsquare/rules/items/${id(itemId)}`,
+    body,
+    (await getToken()) as string,
+  );
+
+export const orderRuleItems = async (kind: string, ids: string[]) =>
+  apiPut<IMarketRuleItems>(
+    `marketsquare/rules/items/order`,
+    { kind, ids },
+    (await getToken()) as string,
+  );
+
+export const getRulesPages = async () =>
+  read<IMarketRulesPageBrief[]>(`marketsquare/rules/pages`);
+
+export const getRulesPage = async (key: string) =>
+  read<IMarketRulesPage>(`marketsquare/rules/pages/${id(key)}`);
+
+export const getRulesPageVersion = async (key: string, version: number) =>
+  read<IMarketRulesPageVersion>(
+    `marketsquare/rules/pages/${id(key)}/versions/${version}`,
+  );
+
+export const saveRulesPage = async (
+  key: string,
+  body: { title?: string; body: string; base_version: number },
+) =>
+  apiPut<IMarketRulesPage>(
+    `marketsquare/rules/pages/${id(key)}`,
+    body,
+    (await getToken()) as string,
+  );
+
+export const restoreRulesPage = async (key: string, version: number) =>
+  post<IMarketRulesPage>(
+    `marketsquare/rules/pages/${id(key)}/versions/${version}/restore`,
+  );
 
 // ---- flash deals, promotions, auctions ----
 export const getFlashDeals = async (filters: Params) => read<IMarketFlashDealsPage>(`marketsquare/flash-deals${query(filters)}`);
