@@ -386,6 +386,7 @@ interface IPurseCheck {
   id: string;
   kind: "pause" | "info_request" | "payment";
   hold_id: string | null;
+  topup_id?: string | null;
   status: "open" | "closed";
   reason: string | null;
   due_at: string | null;
