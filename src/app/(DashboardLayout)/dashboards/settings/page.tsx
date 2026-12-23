@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getSettings } from "@/app/api/setting";
+import { getPaymentChannels } from "@/app/api/wallet";
 import type { Metadata } from "next";
 import SettingsComp from "./SettingsComp";
 
@@ -8,11 +9,13 @@ export const metadata: Metadata = {
 };
 
 const SettingsWrapper = async () => {
-  const settings: ISettingsResponse | null = await getSettings();
+  const [settings, channels]: [ISettingsResponse | null, Awaited<ReturnType<typeof getPaymentChannels>>] =
+    await Promise.all([getSettings(), getPaymentChannels()]);
 
   return (
     <SettingsComp
       settings={settings && Array.isArray(settings?.data) ? settings?.data : null}
+      paymentChannels={channels?.data ?? null}
     />
   );
 };

@@ -44,6 +44,8 @@
 @source "..";
 @source "../../../node_modules/flowbite-react/dist/components";
 @source "../../utils/theme/flowbite-0.10-look.ts";
+/* The exception: without these the knob of every on/off switch sits outside it. */
+@source inline("after:left-px after:top-px rtl:after:right-px");
 
 /* Tailwind 3.4's "class" dark mode: :is() keeps the .dark class's specificity. */
 @custom-variant dark (&:is(.dark *));

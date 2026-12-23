@@ -100,14 +100,3 @@ export const newChild = (parent: JsonNode): JsonNode => {
   const last = parent.children[parent.children.length - 1];
   return parent.kind === "array" && last ? blankLike(last) : node("string");
 };
-
-// The Admin API returns names in snake_case, so one with capitals comes back
-// changed and the next save would store the changed name.
-export function nameWithCapitals(n: JsonNode): string | null {
-  for (const c of n.children) {
-    if (n.kind === "object" && /[A-Z]/.test(c.key)) return c.key;
-    const inside = nameWithCapitals(c);
-    if (inside) return inside;
-  }
-  return null;
-}

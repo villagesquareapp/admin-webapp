@@ -6,13 +6,20 @@ import { useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import SettingsTable, { NewSetting, SettingRow } from "./SettingsTable";
 import ReviewTestPurchasesCard from "./ReviewTestPurchasesCard";
+import PaymentOptionsCard from "./PaymentOptionsCard";
 import SuiteHeader from "../business-suite/SuiteHeader";
 import { addNewSettings, updateSettings, deleteSettings } from "@/app/api/setting";
 import { toast } from "sonner";
 
 type ISettings = SettingRow;
 
-const SettingsComp = ({ settings: initialSettings }: { settings: ISettings[] | null }) => {
+const SettingsComp = ({
+  settings: initialSettings,
+  paymentChannels,
+}: {
+  settings: ISettings[] | null;
+  paymentChannels: IPaymentChannel[] | null;
+}) => {
   const [settings, setSettings] = useState<ISettings[]>(initialSettings || []);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [isAddingNew, setIsAddingNew] = useState<boolean>(false);
@@ -144,6 +151,7 @@ const SettingsComp = ({ settings: initialSettings }: { settings: ISettings[] | n
   return (
     <div className="flex flex-col gap-5">
       {header}
+      <PaymentOptionsCard channels={paymentChannels} />
       {reviewCard}
       <CardBox>
         <SettingsTable
