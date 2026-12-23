@@ -7,7 +7,7 @@ import { Button } from "@/app/components/shared/Button";
 import { formatDate } from "@/utils/dateUtils";
 import { usePermissions } from "@/utils/permissions";
 import JsonFields from "./JsonFields";
-import { findProblems, fromValue, isContainer, nameWithCapitals, problemHint, toValue } from "./jsonTree";
+import { findProblems, fromValue, isContainer, problemHint, toValue } from "./jsonTree";
 import { inputClass } from "./settingsUi";
 
 type ValueType = "string" | "boolean" | "json";
@@ -355,8 +355,6 @@ function SettingEditor({
     }
   }, [type, json, asText, tree, problems]);
 
-  const capitals = useMemo(() => (jsonResult.ok ? nameWithCapitals(fromValue(jsonResult.value)) : null), [jsonResult]);
-
   const switchJsonView = (toText: boolean) => {
     if (toText === asText || !jsonResult.ok) return;
     if (toText) setJson(JSON.stringify(jsonResult.value, null, 2));
@@ -499,13 +497,8 @@ function SettingEditor({
         </div>
       </ModalBody>
       <ModalFooter className="justify-end">
-        {/* Down here so the fields don't move when these come and go. */}
+        {/* Down here so the fields don't move when it comes and goes. */}
         {type === "json" && !asText && !jsonResult.ok && <p className="me-auto text-xs text-darklink">{jsonResult.error}</p>}
-        {capitals && (
-          <p className="me-auto text-xs text-warning">
-            Capital letters in <span className="font-mono break-all">{capitals}</span> won&apos;t be kept. Use lowercase_with_underscores.
-          </p>
-        )}
         <Button color="light" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
