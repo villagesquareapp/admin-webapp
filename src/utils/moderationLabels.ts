@@ -45,6 +45,7 @@ const LABELS: Record<string, string> = {
   add_setting: "Added a setting",
   change_setting: "Changed a setting",
   delete_setting: "Deleted a setting",
+  update_payment_channels: "Changed the payment options",
   create_staff_account: "Added a staff member",
   change_staff_account: "Changed a staff member",
   pin_live: "Pinned a live to the top",

@@ -205,6 +205,21 @@ export const updatePayoutSettings = async (body: IPayoutSettingsUpdate) => {
   return response;
 };
 
+export const getPaymentChannels = async () => {
+  const token = await getToken();
+  return await apiGet<IPaymentChannel[]>(`wallet/payment-channels`, token);
+};
+
+// Every channel, in the order the apps should show them.
+export const updatePaymentChannels = async (channels: Pick<IPaymentChannel, "uuid" | "label" | "enabled">[]) => {
+  const token = await getToken();
+  const response = await apiPut<IPaymentChannel[]>(`wallet/payment-channels`, { channels }, token as string);
+  if (response.status) {
+    await revalidateCurrentPath();
+  }
+  return response;
+};
+
 export const getPayouts = async (
   status: PayoutStatus | "" = "",
   page: number = 1,
