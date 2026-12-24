@@ -214,6 +214,7 @@ export const MARKET_V2_NAV = [
   { href: "/dashboards/markets/flash-deals", label: "Flash deals", icon: "solar:bolt-linear" },
   { href: "/dashboards/markets/promotions", label: "Promotions", icon: "solar:rocket-linear" },
   { href: "/dashboards/markets/auctions", label: "Auctions", icon: "solar:hammer-linear" },
+  { href: "/dashboards/markets/rules", label: "Rules", icon: "solar:document-text-linear" },
   { href: "/dashboards/markets/settings", label: "Settings", icon: "solar:settings-linear" },
 ];
 
