@@ -95,6 +95,16 @@ const PushDetail = ({
                 }
               />
               <Fact label="Sent by" value={n.sent_by_name || (n.sent_by ? "Staff" : "System")} />
+              {n.data?.livestream_id && (
+                <Fact
+                  label="Opens"
+                  value={
+                    <Link href={`/dashboards/livestreams/${n.data.livestream_id}`} className="text-primary hover:underline">
+                      A live
+                    </Link>
+                  }
+                />
+              )}
               <Fact label="Created" value={formatDateTime(n.created_at)} />
             </div>
 

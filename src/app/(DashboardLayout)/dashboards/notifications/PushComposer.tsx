@@ -8,7 +8,7 @@ import { Icon } from "@iconify/react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Button } from "@/app/components/shared/Button";
-import { sendPushNotification } from "@/app/api/push-notification";
+import { getPushLives, sendPushNotification } from "@/app/api/push-notification";
 import { getSearchUser } from "@/app/api/user";
 import PushPreview from "./PushPreview";
 import { AUDIENCES, compact, formatDateTime } from "./pushUi";
@@ -61,6 +61,11 @@ const PushComposer = ({
   const [scheduleAt, setScheduleAt] = useState("");
   const [confirmText, setConfirmText] = useState("");
   const [sending, setSending] = useState(false);
+  const [opens, setOpens] = useState<"app" | "live">("app");
+  const [live, setLive] = useState<IPushLive | null>(null);
+  const [liveQuery, setLiveQuery] = useState("");
+  const [lives, setLives] = useState<IPushLive[]>([]);
+  const [livesLoading, setLivesLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,7 +79,26 @@ const PushComposer = ({
     setTiming("now");
     setScheduleAt(toLocalInput(new Date(Date.now() + 60 * 60 * 1000)));
     setConfirmText("");
+    setOpens("app");
+    setLive(null);
+    setLiveQuery("");
   }, [isOpen, draft]);
+
+  useEffect(() => {
+    if (!isOpen || opens !== "live") return;
+    const timer = setTimeout(async () => {
+      setLivesLoading(true);
+      try {
+        const res = await getPushLives(liveQuery);
+        setLives(res?.data || []);
+      } catch {
+        setLives([]);
+      } finally {
+        setLivesLoading(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [isOpen, opens, liveQuery]);
 
   useEffect(() => {
     if (audience !== "users" || !query.trim()) {
@@ -108,6 +132,7 @@ const PushComposer = ({
     if (!body.trim()) return "Add a message";
     if (imageInvalid) return "The image link must start with https://";
     if (audience === "users" && !selected.length) return "Choose at least one user";
+    if (opens === "live" && !live) return "Pick the live it opens";
     if (timing === "later") {
       if (!scheduleDate || isNaN(scheduleDate.getTime())) return "Pick a date and time";
       if (scheduleDate.getTime() < Date.now() + 60_000) return "Pick a time at least a minute from now";
@@ -116,7 +141,7 @@ const PushComposer = ({
     if (capReached) return "The daily limit for pushes to a whole audience is used up";
     if (mass && confirmText.trim() !== "SEND") return "Type SEND to confirm";
     return null;
-  }, [title, body, imageInvalid, audience, selected, timing, scheduleDate, capReached, mass, confirmText]);
+  }, [title, body, imageInvalid, audience, selected, opens, live, timing, scheduleDate, capReached, mass, confirmText]);
 
   const toggleUser = (u: PickedUser) =>
     setSelected((prev) => (prev.some((x) => x.uuid === u.uuid) ? prev.filter((x) => x.uuid !== u.uuid) : [...prev, u]));
@@ -135,6 +160,7 @@ const PushComposer = ({
         ...(audience === "users" ? { user_ids: selected.map((u) => u.uuid) } : {}),
         ...(imageUrl.trim() ? { image_url: imageUrl.trim() } : {}),
         ...(timing === "later" && scheduleDate ? { scheduled_at: scheduleDate.toISOString() } : {}),
+        ...(opens === "live" && live ? { livestream_id: live.uuid } : {}),
       });
       if (!res?.status) {
         toast.error(res?.message || "The push wasn't sent");
@@ -278,7 +304,88 @@ const PushComposer = ({
                   )}
                 </Section>
 
-                <Section n={3} title="When">
+                <Section n={3} title="Opens">
+                  <div className="inline-flex rounded-xl border border-ld p-1 w-fit">
+                    {(["app", "live"] as const).map((o) => (
+                      <button
+                        key={o}
+                        type="button"
+                        onClick={() => setOpens(o)}
+                        disabled={sending}
+                        className={`px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 ${opens === o ? "bg-primary text-white" : "text-darklink hover:text-primary"}`}
+                      >
+                        <Icon icon={o === "app" ? "solar:smartphone-linear" : "solar:videocamera-record-linear"} height={16} />
+                        {o === "app" ? "The app" : "A live"}
+                      </button>
+                    ))}
+                  </div>
+                  {opens === "live" && (
+                    <div className="rounded-xl border border-ld p-3 flex flex-col gap-3">
+                      {live ? (
+                        <div className="flex items-center gap-3 rounded-lg bg-lightprimary/60 dark:bg-lightprimary/10 px-3 py-2">
+                          <Icon icon="solar:videocamera-record-bold" height={18} className="text-primary shrink-0" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium truncate">{live.title || "Untitled live"}</span>
+                            <span className="block text-xs text-darklink truncate">@{live.host?.username}</span>
+                          </span>
+                          <button type="button" onClick={() => setLive(null)} disabled={sending} className="text-xs font-semibold text-darklink hover:text-error">
+                            Change
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <TextInput
+                            icon={() => <Icon icon="solar:magnifer-linear" height={16} className="text-darklink" />}
+                            value={liveQuery}
+                            placeholder="Search running lives by title or host"
+                            onChange={(e) => setLiveQuery(e.target.value)}
+                            disabled={sending}
+                          />
+                          <div className="max-h-56 overflow-y-auto -mx-1">
+                            {livesLoading ? (
+                              <div className="flex justify-center py-4"><Spinner size="sm" /></div>
+                            ) : lives.length ? (
+                              lives.map((l) => (
+                                <button
+                                  key={l.uuid}
+                                  type="button"
+                                  onClick={() => setLive(l)}
+                                  className="w-full flex items-center gap-3 px-2 py-1.5 rounded-lg text-left hover:bg-lightgray dark:hover:bg-white/5"
+                                >
+                                  {l.host?.profile_picture ? (
+                                    <img src={l.host.profile_picture} alt="" className="size-8 rounded-full object-cover" />
+                                  ) : (
+                                    <span className="size-8 rounded-full bg-lightgray dark:bg-white/5 grid place-items-center text-darklink"><Icon icon="solar:user-bold" height={16} /></span>
+                                  )}
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium truncate">{l.title || "Untitled live"}</span>
+                                    <span className="block text-xs text-darklink truncate">
+                                      @{l.host?.username}
+                                      {l.watching_now != null && ` · ${l.watching_now.toLocaleString("en")} watching`}
+                                    </span>
+                                  </span>
+                                  <span className="flex gap-1 shrink-0">
+                                    {l.in_trybe && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightsecondary text-secondary">Trybe</span>}
+                                    {l.privacy !== "everyone" && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightwarning text-warning capitalize">{l.privacy}</span>}
+                                    {!l.hls_ready && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lightgray dark:bg-dark text-darklink">Starting</span>}
+                                  </span>
+                                </button>
+                              ))
+                            ) : (
+                              <p className="text-center text-xs text-darklink py-3">No running lives{liveQuery.trim() ? " match" : " right now"}</p>
+                            )}
+                          </div>
+                        </>
+                      )}
+                      <p className="text-[11px] text-darklink">
+                        Only running lives are listed. Trybe and followers-only lives open only for people allowed in.
+                        {timing === "later" ? " A scheduled push may go out after the live has ended." : ""}
+                      </p>
+                    </div>
+                  )}
+                </Section>
+
+                <Section n={4} title="When">
                   <div className="inline-flex rounded-xl border border-ld p-1 w-fit">
                     {(["now", "later"] as const).map((t) => (
                       <button

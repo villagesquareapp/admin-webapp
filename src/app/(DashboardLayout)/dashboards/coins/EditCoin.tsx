@@ -2,12 +2,14 @@
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Label, TextInput, FileInput, Spinner } from "flowbite-react";
+import { Label, Select, Textarea, TextInput, Spinner } from "flowbite-react";
 import { Button } from "@/app/components/shared/Button";
 import React, { useState, useEffect, FormEvent } from "react";
 import { toast } from "sonner";
-import { editGift } from "@/app/api/gift";
 import { editCoin } from "@/app/api/coin";
+
+const TAGS = ["Popular", "Best value"];
+const CUSTOM = "__custom";
 
 interface Props {
   isOpen: boolean;
@@ -22,11 +24,17 @@ const EditCoin: React.FC<Props> = ({ isOpen, onClose, coin, onCoinUpdated }) => 
     const [amountValue, setAmountValue] = useState<number>(Number(coin.amount));
     const [priceValue, setPriceValue] = useState<number>(Number(coin.price));
   const [loading, setLoading] = useState(false);
+  const [tagChoice, setTagChoice] = useState("");
+  const [customTag, setCustomTag] = useState("");
+  const [description, setDescription] = useState(coin.description ?? "");
 
   useEffect(() => {
     setAmountValue(Number(coin.amount));
     setPriceValue(Number(coin.price));
-    // setIcon(null);
+    const tag = coin.tag ?? "";
+    setTagChoice(!tag || TAGS.includes(tag) ? tag : CUSTOM);
+    setCustomTag(tag && !TAGS.includes(tag) ? tag : "");
+    setDescription(coin.description ?? "");
   }, [coin]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -40,7 +48,9 @@ const EditCoin: React.FC<Props> = ({ isOpen, onClose, coin, onCoinUpdated }) => 
 
       const response = await editCoin(coin.uuid, {
         amount: Number(amountValue),
-        price: Number(priceValue)
+        price: Number(priceValue),
+        tag: (tagChoice === CUSTOM ? customTag : tagChoice).trim(),
+        description: description.trim(),
       });
 
       // const updatedGift: IGifting = {
@@ -117,6 +127,39 @@ const EditCoin: React.FC<Props> = ({ isOpen, onClose, coin, onCoinUpdated }) => 
                     onChange={(e) => setPriceValue(Number(e.target.value))}
                     required
                   />
+                </div>
+
+                <div className="mb-4">
+                  <Label htmlFor="tag">Tag</Label>
+                  <Select id="tag" value={tagChoice} onChange={(e) => setTagChoice(e.target.value)}>
+                    <option value="">None</option>
+                    {TAGS.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                    <option value={CUSTOM}>Other…</option>
+                  </Select>
+                  {tagChoice === CUSTOM && (
+                    <TextInput
+                      className="mt-2"
+                      value={customTag}
+                      maxLength={30}
+                      placeholder="Short tag, e.g. Weekend deal"
+                      onChange={(e) => setCustomTag(e.target.value)}
+                    />
+                  )}
+                </div>
+
+                <div className="mb-4">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    rows={2}
+                    value={description}
+                    maxLength={200}
+                    placeholder="Short text shown with the pack (optional)"
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                  <p className="text-right text-[11px] text-darklink mt-1">{description.length}/200</p>
                 </div>
 
                 {/* <div className="mb-4">
