@@ -2170,6 +2170,17 @@ interface IPayoutSettings {
   levels: IPayoutLevel[];
 }
 
+interface IPaymentChannel {
+  uuid: string;
+  key: string;
+  label: string;
+  provider: string;
+  platform: "android" | "ios" | "all";
+  enabled: boolean;
+  sort_order: number;
+  updated_at: string;
+}
+
 type IPayoutSettingsUpdate = Partial<
   Omit<IPayoutSettings, "updated_at" | "updated_by">
 >;

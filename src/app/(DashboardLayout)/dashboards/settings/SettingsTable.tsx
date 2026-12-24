@@ -6,6 +6,9 @@ import { Modal, ModalBody, ModalFooter, ModalHeader, Radio, Label } from "flowbi
 import { Button } from "@/app/components/shared/Button";
 import { formatDate } from "@/utils/dateUtils";
 import { usePermissions } from "@/utils/permissions";
+import JsonFields from "./JsonFields";
+import { findProblems, fromValue, isContainer, problemHint, toValue } from "./jsonTree";
+import { inputClass } from "./settingsUi";
 
 type ValueType = "string" | "boolean" | "json";
 type SettingValue = boolean | string | { [key: string]: any };
@@ -38,8 +41,6 @@ const TYPE_TONE: Record<ValueType, string> = {
   boolean: "bg-lightsecondary text-secondary",
   json: "bg-lightwarning text-warning",
 };
-const inputClass =
-  "w-full px-3 py-2 border border-ld rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-transparent dark:bg-darkgray dark:text-white disabled:opacity-60";
 
 const Spinner = () => <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />;
 
@@ -119,7 +120,8 @@ export default function SettingsTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-ld">
+      {/* relative keeps the hidden "Actions" label inside, so it can't widen the page on phones */}
+      <div className="relative overflow-x-auto rounded-lg border border-ld">
         <table className="min-w-full text-sm">
           <thead className="bg-lightgray dark:bg-white/5">
             <tr className="text-left text-xs uppercase tracking-wide text-darklink">
@@ -319,7 +321,9 @@ function SettingEditor({
   const [type, setType] = useState<ValueType>("string");
   const [text, setText] = useState("");
   const [bool, setBool] = useState(false);
-  const [json, setJson] = useState("{\n  \n}");
+  const [json, setJson] = useState("{}");
+  const [tree, setTree] = useState(() => fromValue({}));
+  const [asText, setAsText] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -327,19 +331,36 @@ function SettingEditor({
     setType(setting?.value_type ?? "string");
     setText(setting?.value_type === "string" ? String(setting.value ?? "") : "");
     setBool(setting?.value_type === "boolean" ? setting.value === true || setting.value === "true" : false);
-    setJson(setting?.value_type === "json" ? JSON.stringify(setting.value, null, 2) : "{\n  \n}");
+    const jsonValue = setting?.value_type === "json" ? setting.value : {};
+    setJson(JSON.stringify(jsonValue, null, 2));
+    setTree(fromValue(isContainer(jsonValue) ? jsonValue : {}));
+    // The form edits groups and lists; anything else only shows as text.
+    setAsText(!isContainer(jsonValue));
   }, [open, setting]);
+
+  const problems = useMemo(() => findProblems(tree), [tree]);
 
   const jsonResult = useMemo(() => {
     if (type !== "json") return { ok: true as const, value: null };
+    if (!asText) {
+      const hint = problemHint(problems);
+      return hint ? { ok: false as const, error: hint } : { ok: true as const, value: toValue(tree) };
+    }
     try {
       const parsed = JSON.parse(json);
-      if (parsed === null || typeof parsed !== "object") return { ok: false as const, error: "Use an object { … } or a list [ … ]." };
+      if (!isContainer(parsed)) return { ok: false as const, error: "Use an object { … } or a list [ … ]." };
       return { ok: true as const, value: parsed };
     } catch (e) {
       return { ok: false as const, error: e instanceof Error ? e.message : "Invalid JSON" };
     }
-  }, [type, json]);
+  }, [type, json, asText, tree, problems]);
+
+  const switchJsonView = (toText: boolean) => {
+    if (toText === asText || !jsonResult.ok) return;
+    if (toText) setJson(JSON.stringify(jsonResult.value, null, 2));
+    else setTree(fromValue(jsonResult.value));
+    setAsText(toText);
+  };
 
   const trimmed = name.trim();
   const nameError = !isEdit && trimmed && existingNames.includes(trimmed) ? "A setting with this name already exists." : null;
@@ -352,7 +373,7 @@ function SettingEditor({
   };
 
   return (
-    <Modal show={open} onClose={saving ? () => undefined : onClose} size="lg">
+    <Modal show={open} onClose={saving ? () => undefined : onClose} size={type === "json" ? "3xl" : "lg"} className="z-[110]">
       <ModalHeader>{isEdit ? "Edit setting" : "Add setting"}</ModalHeader>
       <ModalBody>
         <div className="flex flex-col gap-5">
@@ -404,7 +425,26 @@ function SettingEditor({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="setting-value">Value</Label>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="setting-value">Value</Label>
+              {type === "json" && (
+                <div className="inline-flex rounded-lg border border-ld p-0.5" role="group" aria-label="Edit as">
+                  {[false, true].map((t) => (
+                    <button
+                      key={String(t)}
+                      type="button"
+                      onClick={() => switchJsonView(t)}
+                      aria-pressed={asText === t}
+                      disabled={asText !== t && !jsonResult.ok}
+                      title={asText !== t && !jsonResult.ok ? "Fix the value first" : undefined}
+                      className={`text-xs font-medium px-2.5 py-1 rounded-md disabled:opacity-40 ${asText === t ? "bg-primary text-white" : "text-darklink hover:text-primary"}`}
+                    >
+                      {t ? "Raw JSON" : "Fields"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             {type === "string" && (
               <textarea
                 id="setting-value"
@@ -425,7 +465,8 @@ function SettingEditor({
                 ))}
               </div>
             )}
-            {type === "json" && (
+            {type === "json" && !asText && <JsonFields root={tree} problems={problems} onChange={setTree} />}
+            {type === "json" && asText && (
               <>
                 <textarea
                   id="setting-value"
@@ -456,6 +497,8 @@ function SettingEditor({
         </div>
       </ModalBody>
       <ModalFooter className="justify-end">
+        {/* Down here so the fields don't move when it comes and goes. */}
+        {type === "json" && !asText && !jsonResult.ok && <p className="me-auto text-xs text-darklink">{jsonResult.error}</p>}
         <Button color="light" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
