@@ -13,7 +13,10 @@ type Values = Record<string, unknown>;
 
 const GROUPS: Record<string, { title: string; help: string }> = {
   launch: { title: "Launch switches", help: "Things that change how listing works today." },
-  features: { title: "Features", help: "Turn whole Marketsquare features on or off." },
+  features: {
+    title: "Features",
+    help: "Turn whole Marketsquare features on or off. While the Purse or auctions are off, bidding and paying for a win wait, and no auction ends.",
+  },
   listings: { title: "Listings", help: "Listing rules, review times shown to sellers, and the price check." },
   stores: { title: "Stores", help: "" },
   reviews: { title: "Reviews", help: "" },
@@ -35,6 +38,8 @@ const LABELS: Record<string, string> = {
   expiry_on: "Listings expire",
   listing_review_on: "Every new listing waits for staff",
   one_per_person: "One store per person",
+  purse: "Purse: adding money and paying",
+  withdrawals: "Purse: withdrawals (close only if the payment company is down or you suspect fraud)",
   price_drop_push: "Push price drops on saved items",
   old_app_reviews: "Show reviews from the old app",
   report_reply_working_days: "Reply to a reported review within (working days)",
