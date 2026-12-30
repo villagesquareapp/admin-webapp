@@ -25,8 +25,12 @@ export const getPurses = async (filters: Params) => read<IMarketPage<IPurseRow>>
 
 export const getPurse = async (userId: string) => read<IPurseDetail>(`purse/purses/${id(userId)}`);
 
-export const actOnPurse = async (userId: string, action: "pause" | "unpause" | "info-requests", reason?: string) =>
-  post<IPurseDetail>(`purse/purses/${id(userId)}/${action}`, reason ? { reason } : {});
+export const actOnPurse = async (
+  userId: string,
+  action: "pause" | "unpause" | "info-requests",
+  reason?: string,
+  about?: { topup_id?: string },
+) => post<IPurseDetail>(`purse/purses/${id(userId)}/${action}`, { ...(reason ? { reason } : {}), ...(about ?? {}) });
 
 export const getPurseChecks = async (filters: Params) => read<IPurseChecksPage>(`purse/checks${query(filters)}`);
 

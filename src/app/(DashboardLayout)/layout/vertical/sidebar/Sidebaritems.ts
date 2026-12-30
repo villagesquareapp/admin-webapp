@@ -146,6 +146,7 @@ const SidebarContent: MenuItem[] = [
               { name: "Flash Deals", icon: "solar:bolt-line-duotone", id: uniqueId(), url: "/dashboards/markets/flash-deals" },
               { name: "Promotions", icon: "solar:rocket-line-duotone", id: uniqueId(), url: "/dashboards/markets/promotions" },
               { name: "Auctions", icon: "solar:hammer-line-duotone", id: uniqueId(), url: "/dashboards/markets/auctions" },
+              { name: "Rules & Prohibited Items", permission: "settings.view", icon: "solar:document-text-line-duotone", id: uniqueId(), url: "/dashboards/markets/rules" },
               { name: "Settings", permission: "settings.view", icon: "solar:settings-line-duotone", id: uniqueId(), url: "/dashboards/markets/settings" },
             ],
           },

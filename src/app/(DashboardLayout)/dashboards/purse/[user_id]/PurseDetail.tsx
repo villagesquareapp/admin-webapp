@@ -10,7 +10,10 @@ import { actOnPurse, closePurseCheck } from "@/app/api/purse";
 import { ActionButton, at, Empty, Field, naira, PageHeader, Person, Section, Status, words } from "../../markets/marketV2Ui";
 import { CHECK_KIND, FAILURE_LABEL, kindLabel, VerificationFiles } from "../purseUi";
 
-type Act = { kind: "pause" | "unpause" | "info-requests" } | { kind: "close"; check: IPurseCheck };
+type Act =
+  | { kind: "pause" | "unpause" }
+  | { kind: "info-requests"; topup?: IPurseTopup }
+  | { kind: "close"; check: IPurseCheck };
 
 const ACTS = {
   pause: {
@@ -67,6 +70,9 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
   const canManage = can("finance.manage");
   const canFiles = can("users.private");
   const t = act ? ACTS[act.kind] : null;
+  // Asking about one payment: the person sees that payment with the question.
+  const aboutTopup = act?.kind === "info-requests" ? act.topup : undefined;
+  const topupWords = (x: IPurseTopup) => `${naira(x.amount)} by ${words(x.method).toLowerCase()} on ${at(x.created_at)}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -131,6 +137,10 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
                     <Status value={c.status} />
                   </div>
                   {c.reason && <p className="text-xs whitespace-pre-wrap">{c.reason}</p>}
+                  {c.topup_id && (() => {
+                    const x = p.topups.find((y) => y.id === c.topup_id);
+                    return <p className="text-[11px] text-darklink">About {x ? topupWords(x) : "a payment"}</p>;
+                  })()}
                   {c.answer && (
                     <p className="text-xs text-darklink">
                       Answer ({at(c.answered_at)}): {words(c.answer.source)}
@@ -218,7 +228,7 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
           </Section>
           <Section title="Money added">
             <Table
-              head={["How", "Amount", "Status", "Payer", "When"]}
+              head={["How", "Amount", "Status", "Payer", "When", ...(canManage ? [""] : [])]}
               rows={p.topups.map((t) => [
                 words(t.method),
                 <span key="a" className="tabular-nums">{naira(t.amount)}</span>,
@@ -228,6 +238,18 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
                   {t.name_matches === false ? " (name doesn't match)" : ""}
                 </span>,
                 <span key="w" className="text-xs text-darklink">{at(t.created_at)}</span>,
+                ...(canManage
+                  ? [
+                      <button
+                        key="ask"
+                        type="button"
+                        className="text-xs text-primary hover:underline whitespace-nowrap"
+                        onClick={() => setAct({ kind: "info-requests", topup: t })}
+                      >
+                        Ask about this
+                      </button>,
+                    ]
+                  : []),
               ])}
             />
           </Section>
@@ -252,7 +274,7 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
       <ReasonModal
         open={!!act}
         title={t?.title ?? ""}
-        text={t?.text}
+        text={aboutTopup ? `About ${topupWords(aboutTopup)}. ${t?.text ?? ""}` : t?.text}
         color={t?.color}
         confirmLabel={t?.label ?? ""}
         needsReason={act?.kind !== "close"}
@@ -272,7 +294,12 @@ const PurseDetail = ({ purse: initial }: { purse: IPurseDetail }) => {
             router.refresh();
             return;
           }
-          const res = await actOnPurse(p.user.uuid, act.kind, reason || undefined);
+          const res = await actOnPurse(
+            p.user.uuid,
+            act.kind,
+            reason || undefined,
+            act.kind === "info-requests" && act.topup ? { topup_id: act.topup.id } : undefined,
+          );
           if (!res?.status) {
             toast.error(res?.message || "Couldn't update the Purse");
             return false;
